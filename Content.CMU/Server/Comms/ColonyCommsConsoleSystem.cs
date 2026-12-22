@@ -1,6 +1,5 @@
 using Content.Server.CMU14.Chat; // CMU14
 using Content.Server.CMU14.Round.ColonyShift; // RuMC edit ColonyShift
-using Content.Server.Chat.Systems;
 using Content.Shared.Access.Systems; // RuMC edit ColonyShift
 using Content.Shared.Popups; // RuMC edit ColonyShift
 using Content.Server.Radio.EntitySystems;
@@ -8,6 +7,8 @@ using Content.Shared.CMU14;
 using Content.Shared.Audio;
 using Robust.Server.GameObjects; // RuMC edit ColonyShift
 using Robust.Shared.Audio;
+using Robust.Shared.Localization;
+using Robust.Shared.Timing;
 
 namespace Content.Server.CMU14.Comms;
 
@@ -16,12 +17,12 @@ public sealed partial class ColonyCommsConsoleSystem : EntitySystem
     [Dependency] private CMUApolloAnnouncementSystem _apollo = default!;
     [Dependency] private RadioSystem _radioSystem = default!;
     [Dependency] private SharedAmbientSoundSystem _ambientSound = default!;
-    [Dependency] private IEntityManager _entityManager = default!;
-    [Dependency] private ChatSystem _chatSystem = default!;
     [Dependency] private AccessReaderSystem _accessReader = default!; // RuMC edit ColonyShift
     [Dependency] private ColonyRotationRuleSystem _rotation = default!; // RuMC edit ColonyShift
     [Dependency] private SharedPopupSystem _popup = default!; // RuMC edit ColonyShift
     [Dependency] private UserInterfaceSystem _ui = default!; // RuMC edit ColonyShift
+    [Dependency] private IGameTiming _timing = default!;
+    [Dependency] private ColonyGarrisonLiaisonFundsSystem _funds = default!;
 
     public override void Initialize()
     {
@@ -36,7 +37,20 @@ public sealed partial class ColonyCommsConsoleSystem : EntitySystem
 
     private void OnUiOpened(EntityUid uid, ColonyCommsConsoleComponent component, BoundUIOpenedEvent args)
     {
+        if (args.UiKey is ColonyGarrisonLiaisonUi)
+        {
+            UpdateLiaisonState(uid, component);
+            _funds.SendFunds(uid, args.Actor);
+            return;
+        }
+
         UpdateTransportUi(uid);
+    }
+
+    private void UpdateLiaisonState(EntityUid uid, ColonyCommsConsoleComponent component)
+    {
+        _ui.SetUiState(uid, ColonyGarrisonLiaisonUi.Key,
+            new ColonyGarrisonLiaisonBuiState(component.MaxLength, component.NextSendAt, component.Cooldown));
     }
 
     // greenshift only, the rule pushes this whenever the transport changes phase. RuMC edit Start
@@ -87,12 +101,12 @@ public sealed partial class ColonyCommsConsoleSystem : EntitySystem
 
     private void OnMessageSent(EntityUid uid, ColonyCommsConsoleComponent component, ColonyCommsConsoleMessage args)
     {
-        BroadcastColonyAlert(uid, args.Message);
+        BroadcastColonyAlert(uid, args.Message, title: component.AnnouncementTitle);
     }
 
-    public void BroadcastColonyAlert(EntityUid source, string message, bool apollo = false)
+    public void BroadcastColonyAlert(EntityUid source, string message, bool apollo = false, LocId? title = null)
     {
-        var sender = Loc.GetString("colony-comms-console-announcement-title");
+        var sender = Loc.GetString(title?.Id ?? "colony-comms-console-announcement-title");
         var sound = new SoundPathSpecifier("/Audio/Announcements/announce.ogg");
         if (apollo)
         {
@@ -102,13 +116,33 @@ public sealed partial class ColonyCommsConsoleSystem : EntitySystem
         }
 
         _radioSystem.SendRadioMessage(source, message, "colonyAlert", source);
-        _chatSystem.DispatchFilteredAnnouncement(ColonyAnnouncements.Recipients(_entityManager), message, source,
-            sender, playSound: true, announcementSound: sound);
+        _apollo.AnnounceColony(message, sender, sound, source);
     }
 
     private void OnSendMessageBuiMsg(EntityUid uid, ColonyCommsConsoleComponent component, ColonyCommsConsoleSendMessageBuiMsg args)
     {
-        RaiseLocalEvent(uid, new ColonyCommsConsoleMessage(args.Message), false);
+        var message = args.Message?.Trim();
+        if (string.IsNullOrEmpty(message))
+            return;
+
+        if (component.MaxLength > 0 && message.Length > component.MaxLength)
+            message = message[..component.MaxLength];
+
+        var time = _timing.CurTime;
+        if (component.Cooldown > TimeSpan.Zero)
+        {
+            if (time < component.NextSendAt)
+            {
+                var seconds = (int) Math.Ceiling((component.NextSendAt - time).TotalSeconds);
+                _popup.PopupEntity(Loc.GetString("colony-garrison-liaison-cooldown", ("seconds", seconds)), uid, args.Actor);
+                return;
+            }
+
+            component.NextSendAt = time + component.Cooldown;
+            UpdateLiaisonState(uid, component);
+        }
+
+        RaiseLocalEvent(uid, new ColonyCommsConsoleMessage(message), false);
     }
 
     private void OnSirenBuiMsg(EntityUid uid, ColonyCommsConsoleComponent component, ColonyCommsConsoleSirenBuiMsg args)

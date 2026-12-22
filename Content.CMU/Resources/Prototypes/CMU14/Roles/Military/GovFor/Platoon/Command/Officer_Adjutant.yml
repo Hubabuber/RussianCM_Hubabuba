@@ -32,17 +32,16 @@
     commandElement: true
   - type: CommendationGiver
   - type: InnateCommandSpeech
-  - type: ANPRCRadioUser
   - type: ANPRCCryptoAuthority
   - type: AU14SilenceOrderAbility
   - type: AU14CallToAttentionAbility
     attentionFocusPriority: 250
   - type: Skills
     preset: AU14SkillPresetOfficerAdjutant
+    skills:
+      CMUSkillRadio: 1
   - type: JobPrefix
     prefix: au14-job-prefix-govforadjutant
-  - type: RMCSpeechBubbleSpecificStyle
-    speechStyleClass: commanderSpeech
   - type: TacticalMapIcon
     icon:
       sprite: /Textures/CMU14/Interface/au14govforjobicons.rsi
@@ -74,23 +73,16 @@
   - !type:TraitsRequirement
     inverted: true
     traits:
-    - SocialAnxiety
-    - SocialAnxietyHeavy
-    - FrontalLisp
     - NonResuscitable
     - Epilepsy
     - CMUHeartCondition
     - CMUHemophilia
-    - CMUHardOfHearing
     - CMUClaustrophobic
     - CMUFearOfBlood
-    - CMUWeakThrow
-    - SlowRunner
     - Anemic
     - Asthmatic
     - CMUAlcoholic
     - CMUDrugAddict
-    - CMUBadLeg
   ranks:
     RMCRankCivilian: []
   chevrons:
@@ -116,7 +108,7 @@
   roundSide: Opfor
   roundForce: OPFOR
   icon: "AU14JobIconOPFORAdjutant"
-  spawnMenuRoleName: Executive Officer (OPFOR)
+  spawnMenuRoleName: au14-spawn-role-name-govfor-executive-officer #RUMC edit
   supervisors: au14-job-supervisors-opforplatco
   startingGear: AU14GearOPFORAdjutant
   dummyStartingGear: AU14GearOPFORAdjutantDummy
@@ -159,6 +151,7 @@
   - MasksRMCPVE
   - HeadwearRMCPVE
   - HelmetGarbsRMCPVE
+  - AccessoriesRMCPVE
   - PaperworkRMC
   - RecreationalRMC
   - CannedDrinksAU14

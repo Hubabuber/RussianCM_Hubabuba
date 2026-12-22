@@ -35,8 +35,7 @@
     preset: AU14SkillPresetOfficerMP
   - type: JobPrefix
     prefix: au14-job-prefix-govforpolicechief
-  - type: RMCSpeechBubbleSpecificStyle
-    speechStyleClass: commanderSpeech
+  - type: InnateCommandSpeech # RMC-14/RMC-14#10523: command speech is toggled with an action
   - type: AU14SilenceOrderAbility
   - type: AU14CallToAttentionAbility
   - type: TacticalMapIcon
@@ -67,23 +66,16 @@
   - !type:TraitsRequirement
     inverted: true
     traits:
-    - SocialAnxiety
-    - SocialAnxietyHeavy
-    - FrontalLisp
     - NonResuscitable
     - Epilepsy
     - CMUHeartCondition
     - CMUHemophilia
-    - CMUHardOfHearing
     - CMUClaustrophobic
     - CMUFearOfBlood
-    - CMUWeakThrow
-    - SlowRunner
     - Anemic
     - Asthmatic
     - CMUAlcoholic
     - CMUDrugAddict
-    - CMUBadLeg
   ranks:
     RMCRankCivilian: []
   chevrons:
@@ -109,7 +101,7 @@
   roundSide: Opfor
   roundForce: OPFOR
   icon: "AU14JobIconOPFORCMP"
-  spawnMenuRoleName: Chief Military Police (OPFOR)
+  spawnMenuRoleName: au14-spawn-role-name-govfor-chief-military-police #RUMC edit
   supervisors: au14-job-supervisors-opforplatco
   startingGear: AU14GearOPFOROfficerMP
   dummyStartingGear: AU14GearOPFOROfficerMPDummy
@@ -145,6 +137,7 @@
   - MasksRMCPVE
   - HeadwearRMCPVE
   - HelmetGarbsRMCPVE
+  - AccessoriesRMCPVE
   - PaperworkRMC
   - RecreationalRMC
   - CannedDrinksAU14

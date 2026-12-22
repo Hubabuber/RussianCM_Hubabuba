@@ -29,11 +29,11 @@
   - type: AU14CallsignRole
     suffix: "05"
     commandElement: true
-  - type: ANPRCRadioUser # command staff are radio trained, backup manpack operators
   - type: Skills
     preset: AU14SkillPresetOfficerEngineer
-  - type: RMCSpeechBubbleSpecificStyle
-    speechStyleClass: commanderSpeech
+    skills:
+      CMUSkillRadio: 1
+  - type: InnateCommandSpeech # RMC-14/RMC-14#10523: command speech is toggled with an action
   - type: JobPrefix
     prefix: au14-job-prefix-govforengineering
   - type: TacticalMapIcon
@@ -66,22 +66,15 @@
   - !type:TraitsRequirement
     inverted: true
     traits:
-    - SocialAnxiety
-    - SocialAnxietyHeavy
-    - FrontalLisp
     - NonResuscitable
     - Epilepsy
     - CMUHeartCondition
     - CMUHemophilia
-    - CMUHardOfHearing
     - CMUClaustrophobic
     - CMUFearOfBlood
-    - CMUWeakThrow
-    - SlowRunner
     - Anemic
     - CMUAlcoholic
     - CMUDrugAddict
-    - CMUBadLeg
   ranks:
     RMCRankCivilian: []
   chevrons:
@@ -107,7 +100,7 @@
   roundSide: Opfor
   roundForce: OPFOR
   icon: "AU14JobIconOPFOREO"
-  spawnMenuRoleName: Engineering Officer (OPFOR)
+  spawnMenuRoleName: au14-spawn-role-name-govfor-engineering-officer #RUMC edit
   supervisors: au14-job-supervisors-opfor
   startingGear: AU14GearOpforOfficerEngi
   dummyStartingGear: AU14GearOpforOfficerEngiDummy
@@ -150,6 +143,7 @@
   - MasksRMCPVE
   - HeadwearRMCPVE
   - HelmetGarbsRMCPVE
+  - AccessoriesRMCPVE
   - PaperworkRMC
   - RecreationalRMC
   - CannedDrinksAU14

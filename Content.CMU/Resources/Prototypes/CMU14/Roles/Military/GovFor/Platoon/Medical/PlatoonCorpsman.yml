@@ -169,6 +169,7 @@
   - MasksRMCPVE
   - HeadwearRMCPVE
   - HelmetGarbsRMCPVE
+  - AccessoriesRMCPVE
   - PaperworkRMC
   - RecreationalRMC
   - CannedDrinksAU14
@@ -180,7 +181,7 @@
   roundSide: Opfor
   roundForce: OPFOR
   icon: "AU14JobIconOPFORCorpsman"
-  spawnMenuRoleName: Hospital Corpsman (OPFOR)
+  spawnMenuRoleName: cmu-spawn-role-hospital-corpsman-govfor #RUMC edit
   supervisors: au14-job-supervisors-opfor
   startingGear: AU14GearopforPlatoonCorpsman
   dummyStartingGear: AU14GearopforCorpsmanDummy

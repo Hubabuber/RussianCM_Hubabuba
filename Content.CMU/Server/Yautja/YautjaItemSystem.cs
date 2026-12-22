@@ -103,6 +103,7 @@ public sealed partial class YautjaItemSystem : EntitySystem
     public override void Initialize()
     {
         SubscribeLocalEvent<YautjaCleanerComponent, AfterInteractEvent>(OnCleanerAfterInteract);
+        SubscribeLocalEvent<YautjaCleanerComponent, GetVerbsEvent<UtilityVerb>>(OnItemGetCleanerVerbs);
         SubscribeLocalEvent<YautjaCleanerComponent, YautjaCleanserDoAfterEvent>(OnCleanserDoAfter);
         SubscribeLocalEvent<YautjaDissolvingComponent, BeforeMeltedEvent>(OnCleanserBeforeMelted);
         SubscribeLocalEvent<YautjaScalableRepairComponent, ExaminedEvent>(OnScalableRepairExamined);
@@ -202,6 +203,23 @@ public sealed partial class YautjaItemSystem : EntitySystem
             return;
 
         args.Handled = TryStartCleanser(cleaner, args.User, target, args.CanReach);
+    }
+
+    // bags, belts and quivers take the vial on click instead of letting AfterInteract run, so give them a verb
+    private void OnItemGetCleanerVerbs(Entity<YautjaCleanerComponent> cleaner, ref GetVerbsEvent<UtilityVerb> args)
+    {
+        if (!args.CanAccess || !args.CanInteract || !HasComp<ItemComponent>(args.Target) ||
+            HasComp<YautjaCleanerComponent>(args.Target))
+            return;
+
+        var user = args.User;
+        var target = args.Target;
+        args.Verbs.Add(new UtilityVerb
+        {
+            Text = Loc.GetString("cmu-yautja-cleanser-verb"),
+            Priority = -1,
+            Act = () => TryStartCleanser(cleaner, user, target, true),
+        });
     }
 
     private bool TryStartCleanser(Entity<YautjaCleanerComponent> cleaner, EntityUid user, EntityUid target, bool canReach)

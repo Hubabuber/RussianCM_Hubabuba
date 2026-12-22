@@ -111,6 +111,15 @@
     containers:
       key_slots:
       - AU14EncryptionKeyWEYU
+  # RuMC edit start
+  - type: GrantSquadLeaderTracker
+    defaultMode: DirectorPmc
+    trackerModes:
+    - DirectorPmc
+    - LeaderPmc
+    - CorporateLiaison
+    - BattleBuddy
+  # RuMC edit end
 
 - type: entity
   parent: RMCHeadsetLiaison
@@ -172,6 +181,7 @@
   - type: EncryptionKey
     channels:
     - TWESOF
+    - RuCMEmbassyIntelTWE # RuCM changes — CFB-10: companion channel leaves existing reinforcement radio intact.
     defaultChannel: Colony
 
 - type: entity
@@ -185,7 +195,7 @@
     containers:
       key_slots:
       - AU14EncryptionKeyTWEAmb
-      - AU14EncryptionKeyAdmin
+      - AU14EncryptionKeyOrbital
 
 - type: entity
   parent: AU14EncryptionKey
@@ -197,6 +207,7 @@
   - type: EncryptionKey
     channels:
     - UASOF
+    - RuCMEmbassyIntelUA # RuCM changes — CFB-10: companion channel leaves existing reinforcement radio intact.
     defaultChannel: Colony
 
 - type: entity
@@ -222,7 +233,7 @@
       key_slots:
       - AU14EncryptionKeyUAAmb
       - AU14EncryptionKeyUAAmbVAI
-      - AU14EncryptionKeyAdmin
+      - AU14EncryptionKeyOrbital
 
 - type: entity
   parent: AU14EncryptionKey
@@ -234,6 +245,7 @@
   - type: EncryptionKey
     channels:
     - UPPSOF
+    - RuCMEmbassyIntelUPP # RuCM changes — CFB-10: companion channel leaves existing reinforcement radio intact.
     defaultChannel: Colony
 
 - type: entity
@@ -247,7 +259,7 @@
     containers:
       key_slots:
       - AU14EncryptionKeyUPPAmb
-      - AU14EncryptionKeyAdmin
+      - AU14EncryptionKeyOrbital
 
 - type: entity
   parent: AU14EncryptionKey
@@ -259,6 +271,7 @@
   - type: EncryptionKey
     channels:
     - ICSCSOF
+    - RuCMEmbassyIntelICSC # RuCM changes — CFB-10: companion channel leaves existing reinforcement radio intact.
     defaultChannel: Colony
 
 - type: entity
@@ -272,7 +285,7 @@
     containers:
       key_slots:
       - AU14EncryptionKeyICSCAmb
-      - AU14EncryptionKeyAdmin
+      - AU14EncryptionKeyOrbital
 
 - type: entity
   parent: AU14EncryptionKey
@@ -284,6 +297,7 @@
   - type: EncryptionKey
     channels:
     - CCASOF
+    - RuCMEmbassyIntelCCA # RuCM changes — CFB-10: companion channel leaves existing reinforcement radio intact.
     defaultChannel: Colony
 
 - type: entity
@@ -297,7 +311,7 @@
     containers:
       key_slots:
       - AU14EncryptionKeyCCAAmb
-      - AU14EncryptionKeyAdmin
+      - AU14EncryptionKeyOrbital
 
 
 - type: entity

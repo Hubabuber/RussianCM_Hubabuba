@@ -15,6 +15,15 @@
     buckledAlertType: Buckled # CMU14: allow dismounting through the standard buckle alert.
     buckleOffset: "0,0.5"
   - type: WeaponMount
+  # CMU14 Begin: can't be set up on a planted flag or sentry. Spacing between mounts is mountExclusionAreaSize.
+  - type: CMUPlacementRestrictions
+    restrictions:
+    - radius: 0
+      blacklist:
+        components:
+        - CMUDeployableEquipment
+        - Sentry
+  # CMU14 End
   - type: Fixtures
     fixtures:
       fix1:
@@ -119,6 +128,7 @@
       rotation: 0
       map: [ "enum.WeaponMountComponentVisualLayers.Overheated" ]
       visible: false
+  - type: GunshipDoorGunnerAction # CMU14: shared by deployed M56D and derived door guns.
   - type: CMUDoorGunVisual # CMU14: shared cursor-driven door-gun visuals
   - type: Transform # CMU14: an outboard door gun must remain attached beyond the hull tiles
     gridTraversal: false

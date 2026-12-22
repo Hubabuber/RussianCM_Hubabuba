@@ -6,9 +6,11 @@ using Content.Server.Storage.EntitySystems;
 using Content.Shared._RMC14.Requisitions;
 using Content.Shared._RMC14.Requisitions.Components;
 using Content.Shared.Chat;
-using Content.Shared.GameTicking;
-using Content.Shared.Mind.Components;
+using Content.Shared.CMU14.Requisitions;
 using Content.Shared.CMU14.Threats.Mobs.CLF;
+using Content.Shared.GameTicking;
+using Content.Shared.CMU14.Round.Antags.Rider;
+using Content.Shared.Mind.Components;
 using Content.Shared.Mobs.Systems;
 using Content.Shared.Paper;
 using Content.Shared.ParcelWrap.Components;
@@ -163,6 +165,9 @@ public sealed partial class CMUColonyMailSystem : EntitySystem
             var name = Name(recipient);
             var (item, description) = MakeMailItem(crate, name);
             var parcel = Spawn(Parcel, MapCoordinates.Nullspace);
+            var address = EnsureComp<CMUColonyMailParcelComponent>(parcel);
+            address.Recipient = name;
+            Dirty(parcel, address);
             if (TryComp(parcel, out WrappedParcelComponent? wrapped))
                 _container.Insert(item, wrapped.Contents);
 
@@ -211,7 +216,9 @@ public sealed partial class CMUColonyMailSystem : EntitySystem
     private bool TryGetColonistJob(EntityUid uid, MindContainerComponent mind, out JobPrototype job)
     {
         job = default!;
+        // the mind keeps its colonist job when it ends up in a writhing parasite, so mail went to the parasite
         if (mind.Mind is not { } mindId ||
+            HasComp<RiderComponent>(uid) ||
             !_mobState.IsAlive(uid) ||
             !_jobs.MindTryGetJob(mindId, out var foundJob))
         {

@@ -174,6 +174,9 @@ cmu-atm-history-out = -${ $amount } TO #{ $account }
 cmu-atm-history-in = +${ $amount } FROM #{ $account }
 cmu-atm-history-returned = +${ $amount } CASH RETURNED
 cmu-atm-history-purchase = -${ $amount } PURCHASE
+cmu-atm-history-market-buy = -${ $amount } FUTURES BOUGHT
+cmu-atm-history-market-sell = +${ $amount } FUTURES SOLD
+cmu-atm-history-market-dividend = +${ $amount } DIVIDEND
 cmu-atm-fault-fatal = FATAL { $byte }: LEDGER CRC MISMATCH
 cmu-atm-fault-segv = SEGV AT { $address } IN TXN_CORE
 cmu-atm-fault-halted = TXN_CORE HALTED
@@ -185,12 +188,6 @@ cmu-atm-fault-kernel = KERNEL PANIC: NOT SYNCING
 cmu-atm-fault-stack = STACK SMASHED, ABORTING
 cmu-atm-fault-trap = UNHANDLED TRAP { $byte } AT { $address }
 cmu-atm-fault-garbled = ?? ???? ?????? ??? ??
-
-# RUMC: tax on the parcels sold through the trade platforms
-admin-console-trade-tax-section = -- Parcel Sales Tax --
-admin-console-current-trade-tax = Current Parcel Sales Tax: { $percent }%
-admin-console-trade-tax-description = Taken from what the drone pays for a parcel sold on a trade platform. That share goes to the colony budget, the rest to the seller.
-admin-console-trade-tax-announcement = Colony parcel sales tax has been set to { $percent }%. That share of every parcel sold on a trade platform goes to the colony.
 
 # Shared console screen pieces
 cmu-economy-sales-tax = Sales tax
@@ -233,6 +230,9 @@ cmu-budget-department-count = { $count ->
 }
 cmu-budget-transfer-amount = TRANSFER AMOUNT
 cmu-budget-transfer = TRANSFER
+cmu-budget-garrisons = Garrisons
+cmu-budget-garrisons-hint = Garrisons can pay the colony from their Liaison Office, but the colony decides whether to pay them back. Uses the amount above.
+cmu-budget-pay-garrison = PAY
 cmu-budget-transfer-treasury = TREASURY → DEPT
 cmu-budget-transfer-asrs = ASRS → DEPT
 cmu-budget-asrs-balance = Colony ASRS available: { $amount }

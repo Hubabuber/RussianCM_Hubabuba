@@ -9,6 +9,7 @@
     factions:
     - AUColonist
     - CLF
+  - type: MarineOrders
   - type: Skills
     skills:
       RMCSkillCqc: 2
@@ -43,7 +44,7 @@
   - type: FactionLanguageLeader
     factionTag: CLF
 
-  name: au14-job-name-
+  name: au14-job-name-clfcellleader
   description: au14-clfsurv-greeting
   playTimeTracker: AU14CLFSurvivorLead
   startingGear: AU14GearCLFSurvLeader

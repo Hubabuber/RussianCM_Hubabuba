@@ -48,28 +48,7 @@ namespace Content.Shared.Projectiles;
 public abstract partial class SharedProjectileSystem : EntitySystem
 {
     public const string ProjectileFixture = "projectile";
-    private static readonly FixedPoint2 BloodImpactPiercingThreshold = FixedPoint2.New(45);
     private static readonly ProtoId<ReagentPrototype> HumanBlood = "Blood";
-    private static readonly string[] BloodImpactEffects =
-    {
-        "CMUBloodImpactEffect",
-        "CMUBloodImpactEffect1",
-        "CMUBloodImpactEffect2",
-    };
-    private static readonly ProtoId<ReagentPrototype> YautjaBlood = "CMUYautjaBlood";
-    private static readonly string[] YautjaBloodImpactEffects =
-    {
-        "CMUYautjaBloodImpactEffect",
-        "CMUYautjaBloodImpactEffect1",
-        "CMUYautjaBloodImpactEffect2",
-    };
-    private static readonly ProtoId<ReagentPrototype> SynthBlood = "RMCSynthBlood";
-    private static readonly string[] SynthBloodImpactEffects =
-    {
-        "CMUSynthBloodImpactEffect",
-        "CMUSynthBloodImpactEffect1",
-        "CMUSynthBloodImpactEffect2",
-    };
 
     [Dependency] private INetManager _net = default!;
     [Dependency] private SharedAudioSystem _audio = default!;
@@ -137,6 +116,10 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         Robust.Shared.Physics.Dynamics.Fixture? surface = null) // CMU14
     {
         var (uid, component, ourBody) = projectile;
+        // CMU14: direct hit paths can bypass physics, but explicit point-blank shots have their own self-targeting rules.
+        if ((context & DamageImpactContext.PointBlank) == 0 && IsIgnoringSource(component, target))
+            return;
+
         if (projectile.Comp1.ProjectileSpent)
         {
             if (_net.IsServer && component.DeleteOnCollide)
@@ -147,9 +130,20 @@ public abstract partial class SharedProjectileSystem : EntitySystem
 
         // it's here so this check is only done once before possible hit
         var attemptEv = new ProjectileReflectAttemptEvent(uid, component, false);
+        var incoming = ourBody.LinearVelocity; // CMU14
         RaiseLocalEvent(target, ref attemptEv);
         if (attemptEv.Cancelled)
         {
+            // CMU14 Begin: cancellation alone can also mean a shield absorbed the hit.
+            var outgoing = ourBody.LinearVelocity;
+            if (_net.IsServer && component.ImpactEffect?.Id == "BulletImpactEffect" &&
+                outgoing.LengthSquared() > 0.01f && outgoing != incoming)
+            {
+                EntityManager.System<Content.Shared.CMU14.Particles.CMUParticleEffectSystem>().PlayImpact(
+                    new Content.Shared.CMU14.Particles.CMUImpactParticles(_transform.GetMapCoordinates(uid),
+                        outgoing.ToAngle(), null, null, 1f, Surface: CMUImpactSurface.Ricochet));
+            }
+            // CMU14 End
             SetShooter(uid, component, target);
             return;
         }
@@ -186,6 +180,11 @@ public abstract partial class SharedProjectileSystem : EntitySystem
 
         var coordinates = Transform(projectile).Coordinates;
         var otherName = ToPrettyString(target);
+        // CMU14 Begin - a destructive hit can remove the target before its effect is sent.
+        var surface = component.ImpactEffect?.Id == "BulletImpactEffect" && (_net.IsServer || IsClientSide(uid))
+            ? CMUHitSurface(target)
+            : CMUImpactSurface.None;
+        // CMU14 End
         var damageRequired = GetRemainingDestructionDamage(target);
         var modifiedDamage = _net.IsServer
             ? _damageableSystem.TryChangeDamage(target,
@@ -250,15 +249,20 @@ public abstract partial class SharedProjectileSystem : EntitySystem
                 _color.RaiseEffect(GetDamageEffectColor(target), new List<EntityUid> { target }, damageEffectFilter);
             }
 
-            var shotByString = Exists(component.Shooter)
-                ? $"{ToPrettyString(component.Shooter!.Value):source}"
-                : Exists(component.Weapon)
-                    ? $"{ToPrettyString(component.Weapon!.Value):source}"
-                    : "a now deleted entity (grenade?)";
+            // CMU14: retain the shooter as a structured player for filters and event positions.
+            // var shotByString = Exists(component.Shooter)
+            //     ? $"{ToPrettyString(component.Shooter!.Value):source}"
+            //     : Exists(component.Weapon)
+            //         ? $"{ToPrettyString(component.Weapon!.Value):source}"
+            //         : "a now deleted entity (grenade?)";
 
+            // _adminLogger.Add(LogType.BulletHit,
+            //     HasComp<ActorComponent>(target) ? LogImpact.Medium : LogImpact.Low,
+            //     $"Projectile {ToPrettyString(uid):projectile} shot by {shotByString} hit {otherName:target} and dealt {modifiedDamage.GetTotal():damage} damage");
+            var shotBy = Exists(component.Shooter) ? component.Shooter : component.Weapon;
             _adminLogger.Add(LogType.BulletHit,
                 HasComp<ActorComponent>(target) ? LogImpact.Medium : LogImpact.Low,
-                $"Projectile {ToPrettyString(uid):projectile} shot by {shotByString} hit {otherName:target} and dealt {modifiedDamage.GetTotal():damage} damage");
+                $"Projectile {ToPrettyString(uid):projectile} shot by {ToPrettyString(shotBy):source} hit {otherName:target} and dealt {modifiedDamage.GetTotal():damage} damage");
         }
 
         component.ProjectileSpent = !TryPenetrate((uid, component), modifiedDamage, damageRequired);
@@ -279,6 +283,10 @@ public abstract partial class SharedProjectileSystem : EntitySystem
 
         // RMC14
         var additionalHits = new AfterProjectileHitEvent(projectile, target);
+        // CMU14 Begin - batch the bullet sound and particles together, including predicted hits.
+        if (component.ImpactEffect?.Id == "BulletImpactEffect")
+            additionalHits.BulletSurface = CMULivingImpact(surface, modifiedDamage);
+        // CMU14 End
         RaiseLocalEvent(uid, ref additionalHits);
 
         if (component.ProjectileSpent && component.DeleteOnCollide)
@@ -300,8 +308,8 @@ public abstract partial class SharedProjectileSystem : EntitySystem
             }
         }
 
-        var impactEffect = GetImpactEffect(component.ImpactEffect, target, modifiedDamage);
-        if ((_net.IsServer || IsClientSide(uid)) && impactEffect != null)
+        var impactEffect = component.ImpactEffect; // CMU14: no blood splatter sprite on hard-piercing hits, the particles cover it
+        if ((_net.IsServer || IsClientSide(uid)) && impactEffect != null && additionalHits.BulletSurface == null) // CMU14: the particle batch owns bullet hits
         {
             // CMU14: preserve custom effects and blood.
             var impactEffectEv = impactEffect == "BulletImpactEffect" && wallImpact != null
@@ -348,28 +356,6 @@ public abstract partial class SharedProjectileSystem : EntitySystem
 
         projectile.Comp.PenetrationAmount += damageRequired;
         return projectile.Comp.PenetrationAmount < projectile.Comp.PenetrationThreshold;
-    }
-
-    private string? GetImpactEffect(string? fallback, EntityUid target, DamageSpecifier? damage)
-    {
-        if (damage == null ||
-            !damage.DamageDict.TryGetValue("Piercing", out var piercing) ||
-            piercing < BloodImpactPiercingThreshold ||
-            !TryComp(target, out BloodstreamComponent? bloodstream))
-        {
-            return fallback;
-        }
-
-        if (_bloodstream.HasReferenceReagent((target, bloodstream), HumanBlood))
-            return _random.Pick(BloodImpactEffects);
-
-        if (_bloodstream.HasReferenceReagent((target, bloodstream), YautjaBlood))
-            return _random.Pick(YautjaBloodImpactEffects);
-
-        if (_bloodstream.HasReferenceReagent((target, bloodstream), SynthBlood))
-            return _random.Pick(SynthBloodImpactEffects);
-
-        return fallback;
     }
 
     private Color GetDamageEffectColor(EntityUid target)
@@ -427,8 +413,11 @@ public abstract partial class SharedProjectileSystem : EntitySystem
     //ported from civ14
     private void PreventCollision(EntityUid uid, ProjectileComponent component, ref PreventCollideEvent args)
     {
-        if (_timing.CurTime < component.WhenToStopIgnoringShooter
-            && (args.OtherEntity == component.Shooter || args.OtherEntity == component.Weapon))
+        // CMU14 Begin
+        // if (_timing.CurTime < component.WhenToStopIgnoringShooter
+        //     && (args.OtherEntity == component.Shooter || args.OtherEntity == component.Weapon))
+        if (IsIgnoringSource(component, args.OtherEntity))
+        // CMU14 End
         {
             args.Cancelled = true;
         }
@@ -455,6 +444,13 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         {
             args.Cancelled = true;
         }
+    }
+
+    // CMU14: prediction and physics share the same launch immunity window.
+    public bool IsIgnoringSource(ProjectileComponent projectile, EntityUid target)
+    {
+        return _timing.CurTime < projectile.WhenToStopIgnoringShooter &&
+            (target == projectile.Shooter || target == projectile.Weapon);
     }
 
     private void OnEmbedThrowDoHit(Entity<EmbeddableProjectileComponent> embeddable, ref ThrowDoHitEvent args)

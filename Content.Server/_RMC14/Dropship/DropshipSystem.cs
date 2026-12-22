@@ -21,6 +21,7 @@ using Content.Shared.CMU14.Marines; // CMU14
 using Content.Shared.CMU14.ZLevels.Core.EntitySystems;
 using Content.Shared.CMU14.Dropship.TacticalLand;
 using Content.Shared._RMC14.AlertLevel;
+using Content.Shared._RMC14.Announce;
 using Content.Shared._RMC14.Areas;
 using Content.Shared._RMC14.Atmos;
 using Content.Shared._RMC14.CCVar;
@@ -67,6 +68,7 @@ using ThirdPartyDropshipAutoReturnComponent = Content.Server.CMU14.Ops.ThirdPart
 using ThirdPartyDropshipDeactivatedConsoleComponent = Content.Server.CMU14.Ops.ThirdParty.ThirdPartyDropshipDeactivatedConsoleComponent;
 using ThirdPartyDropshipReturnDestinationComponent = Content.Server.CMU14.Ops.ThirdParty.ThirdPartyDropshipReturnDestinationComponent;
 using ThirdPartyDropshipReturnedComponent = Content.Server.CMU14.Ops.ThirdParty.ThirdPartyDropshipReturnedComponent;
+using Content.Shared.CMU14.Announce.Overlay; // CMU14
 
 namespace Content.Server._RMC14.Dropship;
 
@@ -156,6 +158,7 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
 
         SubscribeLocalEvent<WithdrawFactionHijackLockEvent>(OnWithdrawHijackLock);
         SubscribeLocalEvent<Content.Shared._RMC14.WeedKiller.WeedKillerDeployAttemptEvent>(OnForceOnForceWeedKillerAttempt);
+        SubscribeLocalEvent<FTLComponent, ComponentRemove>(OnOpeningFlightRemoved); // CMU14
 
         Subs.CVar(_config, RMCCVars.RMCLandingZonePrimaryAutoMinutes, v => _lzPrimaryAutoDelay = TimeSpan.FromMinutes(v), true);
         Subs.CVar(_config, RMCCVars.RMCDropshipFlyByTimeSeconds, v => _flyByTime = TimeSpan.FromSeconds(v), true);
@@ -173,7 +176,7 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
             map = _multiDeck.GetGroundMap(ent, fromMap);
         if (map != null && IsShipMap(map.Value))
         {
-            var ev = new DropshipLaunchedFromWarshipEvent(ent);
+            var ev = new DropshipLaunchedFromWarshipEvent(ent, map.Value); // RMC14: warship for the first deployment card
             RaiseLocalEvent(ent, ref ev, true);
         }
 
@@ -490,7 +493,11 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
         // Hospital leases retain ownership until occupants and belongings are safely
         // unloaded. Their recovery path must survive generic third-party retirement.
         if (HasComp<Content.Server.CMU14.Hospital.HospitalTransportShuttleComponent>(dropship)) return;
-        if (_dropshipReusable) { RefreshUI(); return; }
+        // CMU14: if (_dropshipReusable) { RefreshUI(); return; }
+        if (_dropshipReusable && !returnDestination.RetireOnReturn) { RefreshUI(); return; }
+
+        if (returnDestination.RetireOnReturn) // CMU14
+            RetireOnboardSurvivorRoles(dropship, returnDestination);
 
         EnsureComp<ThirdPartyDropshipReturnedComponent>(dropship);
         EnsureComp<PreventFTLComponent>(dropship);
@@ -575,12 +582,28 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
     }
 
     // CMU14 method: validate and place the deck assembly before committing flight.
-    public override bool FlyTo(Entity<DropshipNavigationComputerComponent> computer, EntityUid destination, EntityUid? user, bool hijack = false, float? startupTime = null, float? hyperspaceTime = null, bool offset = false)
+    // CMU14: public override bool FlyTo(Entity<DropshipNavigationComputerComponent> computer, EntityUid destination, EntityUid? user, bool hijack = false, float? startupTime = null, float? hyperspaceTime = null, bool offset = false)
+    public override bool FlyTo(Entity<DropshipNavigationComputerComponent> computer, EntityUid destination, EntityUid? user, bool hijack = false, float? startupTime = null, float? hyperspaceTime = null, bool offset = false, bool fleetTransfer = false)
     {
         // CMU14: Force on Force roles, hijacking, announcements and identification.
         if (!hijack && user is { } actor && !CanUseNavigation(computer, actor))
         {
             _popup.PopupEntity(Loc.GetString("cmu-dropship-navigation-access-denied"), computer, actor);
+            return false;
+        }
+
+        // CMU14: a recall-only home pad takes a dropship only when the ship recalls it, never from its own pilots
+        if (!hijack && user is { } recallPilot && IsRecallOnlyDestination(destination))
+        {
+            _popup.PopupEntity(Loc.GetString("cmu-dropship-recall-only-destination"), computer, recallPilot, PopupType.MediumCaution);
+            return false;
+        }
+
+        // CMU14: an own-pads-only dropship (the LBV Vigilance's Remedy) flies only to its faction's pads
+        if (!hijack && user is { } ownPilot && TryComp(destination, out DropshipDestinationComponent? ownDestination) &&
+            IsForeignDestination(computer, ownDestination))
+        {
+            _popup.PopupEntity(Loc.GetString("cmu-fof-dropship-wrong-faction"), computer, ownPilot, PopupType.MediumCaution);
             return false;
         }
 
@@ -714,7 +737,20 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
             return false;
 
         var newDestination = CompOrNull<DropshipDestinationComponent>(destination);
-        if (dropship.Destination == destination)
+        // CMU14: initial parking can itself target a planetary pad.
+        var openingDeparture = hijack || fleetTransfer ? null : GetOpeningDeparture(computer, dropship, destination);
+        var previousDestination = dropship.Destination; // CMU14: retain the current pad if FTL setup refuses.
+        var flyBy = previousDestination == destination;
+        // CMU14: two crews may have selected the same free pad before either clicked Launch.
+        if (openingDeparture != null && newDestination?.Ship is { } reservedBy &&
+            reservedBy != dropshipId && !TerminatingOrDeleted(reservedBy))
+        {
+            if (user is { } pilot)
+                _popup.PopupEntity(Loc.GetString("cmu-fof-launch-pad-taken"), computer, pilot);
+            return false;
+        }
+
+        if (flyBy) // CMU14: if (dropship.Destination == destination)
         {
             if (user != null && !_skills.HasSkill(user.Value, computer.Comp.Skill, computer.Comp.FlyBySkillLevel))
             {
@@ -723,24 +759,15 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
                 return false;
             }
 
-            EnsureComp<DropshipInFlyByComponent>(dropshipId.Value);
+            // CMU14: EnsureComp<DropshipInFlyByComponent>(dropshipId.Value); moved after FTL accepts.
         }
         else if (!hijack && newDestination != null && newDestination.Ship != null)
         {
             Log.Warning($"{ToPrettyString(user)} tried to launch to occupied dropship destination {ToPrettyString(destination)}");
         }
 
-        if (TryComp(dropship.Destination, out DropshipDestinationComponent? oldDestination))
-        {
-            oldDestination.Ship = null;
-            Dirty(dropship.Destination.Value, oldDestination);
-        }
-
-        if (newDestination != null)
-        {
-            newDestination.Ship = dropshipId;
-            Dirty(destination, newDestination);
-        }
+        // CMU14: reserve the pads and apply the calculated recharge only after successful setup.
+        var rechargeTime = dropship.RechargeTime;
 
         if (hyperspaceTime == null)
         {
@@ -752,7 +779,7 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
             {
                 var hasSkill = user != null && _skills.HasSkill(user.Value, computer.Comp.Skill, computer.Comp.MultiplierSkillLevel);
                 var rechargeMultiplier = hasSkill ? computer.Comp.SkillRechargeMultiplier : 1f;
-                var flyBy = dropship.Destination == destination;
+                // CMU14: var flyBy = dropship.Destination == destination;
                 if (flyBy)
                 {
                     hyperspaceTime = (float)_flyByTime.TotalSeconds;
@@ -766,7 +793,8 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
                         hyperspaceTime *= computer.Comp.SkillTravelMultiplier;
                 }
 
-                dropship.RechargeTime = TimeSpan.FromSeconds(_config.GetCVar(CCVars.FTLCooldown) * rechargeMultiplier);
+                // CMU14: dropship.RechargeTime = TimeSpan.FromSeconds(_config.GetCVar(CCVars.FTLCooldown) * rechargeMultiplier);
+                rechargeTime = TimeSpan.FromSeconds(_config.GetCVar(CCVars.FTLCooldown) * rechargeMultiplier);
 
                 foreach (var point in dropship.AttachmentPoints)
                 {
@@ -784,41 +812,70 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
                             }
 
                             if (TryComp(contained, out DropshipRechargeMultiplierComponent? rechargeMult))
-                                dropship.RechargeTime *= rechargeMult.Multiplier;
+                                rechargeTime *= rechargeMult.Multiplier; // CMU14: dropship.RechargeTime *= rechargeMult.Multiplier;
                         }
                     }
                 }
 
                 hyperspaceTime += _config.GetCVar(CCVars.FTLArrivalTime);
+
+                // CMU14: a console with a fixed flight time (the Remedy) flies exactly that long, arrival included.
+                if (!flyBy && computer.Comp.FlightTime is { } fixedFlight)
+                    hyperspaceTime = (float) fixedFlight.TotalSeconds;
             }
         }
 
         dropship.Destination = destination;
         Dirty(dropshipId.Value, dropship);
 
-        if (TryComp(dropshipId, out PhysicsComponent? physics))
-            _physics.SetLocalCenter(dropshipId.Value, physics, Vector2.Zero);
-
         if (newDestination is { } landingDestination)
             destCoords = destCoords.Offset(landingDestination.LandingOffset);
 
+        // CMU14: match every queued flight to the same departure.
+        if (openingDeparture is { } deadline)
+            startupTime = (float) (deadline - _timing.CurTime).TotalSeconds;
+
+        _shuttle.FTLToCoordinates(dropshipId.Value, shuttleComp, destCoords, rotation, startupTime: startupTime, hyperspaceTime: hyperspaceTime);
+        // CMU14: startup events read Destination synchronously. Undo that preview on refusal.
+        if (!TryComp<FTLComponent>(dropshipId, out var flight) || flight.State != FTLState.Starting)
+        {
+            SetDropshipDestination(dropshipId.Value, previousDestination);
+            if (user is { } pilot)
+                _popup.PopupEntity(Loc.GetString("cmu-dropship-launch-refused"), computer, pilot);
+            return false;
+        }
+
+        // CMU14: commit the route once setup succeeds.
+        // if (TryComp(dropship.Destination, out DropshipDestinationComponent? oldDestination)) // CMU14
+        if (TryComp(previousDestination, out DropshipDestinationComponent? oldDestination) && oldDestination.Ship == dropshipId)
+        {
+            oldDestination.Ship = null;
+            // Dirty(dropship.Destination.Value, oldDestination); // CMU14
+            Dirty(previousDestination.Value, oldDestination);
+        }
+        if (newDestination != null)
+        {
+            newDestination.Ship = dropshipId;
+            Dirty(destination, newDestination);
+        }
+        if (flyBy)
+            EnsureComp<DropshipInFlyByComponent>(dropshipId.Value);
+        dropship.RechargeTime = rechargeTime;
+        Dirty(dropshipId.Value, dropship);
+
+        if (TryComp(dropshipId, out PhysicsComponent? physics))
+            _physics.SetLocalCenter(dropshipId.Value, physics, Vector2.Zero);
         if (hijack)
         {
             var hijackFlight = new DropshipHijackFlightEvent();
             RaiseLocalEvent(dropshipId.Value, ref hijackFlight);
         }
 
-        RemComp<Content.Server.CMU14.ForceOnForce.ForceOnForceLaunchComponent>(dropshipId.Value);
-        var coordinated = TryGetForceOnForceLaunchWindow(computer, destination, hijack,
-            out var opposingFaction, out var departureAt, out var newLaunchWindow);
-        if (coordinated)
-            startupTime = (float) (departureAt - _timing.CurTime).TotalSeconds;
-
-        _shuttle.FTLToCoordinates(dropshipId.Value, shuttleComp, destCoords, rotation, startupTime: startupTime, hyperspaceTime: hyperspaceTime);
-        if (coordinated)
-            FinishForceOnForceLaunchWindow(dropshipId.Value, departureAt, opposingFaction, newLaunchWindow);
+        if (openingDeparture is { } departure)
+            QueueOpeningDeparture(dropshipId.Value, flight, departure, previousDestination);
         if (reroutingFromTacticalHover)
             _tacticalLand.EndTacticalHoverForReroute(dropshipId.Value);
+        RefreshUI(); // CMU14: publish committed pad reservations and the opening countdown.
         ResetThirdPartyAutoReturnCountdown(dropshipId.Value);
 
         if (hijack)
@@ -881,8 +938,8 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
                 {
                     // Human faction hijack announcements
                     var marineText = Loc.GetString("rmc-announcement-dropship-hijack-human");
-                    _marineAnnounce.AnnounceARESStaging(dropshipId.Value, marineText, dropship.MarineHijackSound, new LocId("rmc-announcement-dropship-message"), victimFaction);
-                    _marineAnnounce.AnnounceAlertLevel(RMCAlertLevels.Red, marineText);
+                    _marineAnnounce.AnnounceARESStaging(dropshipId.Value, marineText, dropship.MarineHijackSound, new LocId("rmc-announcement-dropship-message"), victimFaction,
+                        overlay: new CMUAnnouncementOverlay(_alertLevelSystem.GetOverlay(RMCAlertLevels.Red), marineText)); // RMC14
                 }
                 else
                 {
@@ -892,8 +949,8 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
                     Audio.PlayPvs(dropship.LocalHijackSound, dropshipId.Value);
 
                     var marineText = Loc.GetString("rmc-announcement-dropship-hijack");
-                    _marineAnnounce.AnnounceARESStaging(dropshipId.Value, marineText, dropship.MarineHijackSound, new LocId("rmc-announcement-dropship-message"), victimFaction);
-                    _marineAnnounce.AnnounceAlertLevel(RMCAlertLevels.Red, marineText);
+                    _marineAnnounce.AnnounceARESStaging(dropshipId.Value, marineText, dropship.MarineHijackSound, new LocId("rmc-announcement-dropship-message"), victimFaction,
+                        overlay: new CMUAnnouncementOverlay(_alertLevelSystem.GetOverlay(RMCAlertLevels.Red), marineText)); // RMC14
                 }
 
                 var generalQuartersText = Loc.GetString("rmc-announcement-general-quarters");
@@ -932,6 +989,14 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
     {
         if (!_ui.IsUiOpen(computer.Owner, DropshipNavigationUiKey.Key))
             return;
+
+        // CMU14: pilots can see the same clock while selecting a pad or designating a hover.
+        var departure = _openingDeparture > _timing.CurTime && IsDeploymentConsole(computer) ? _openingDeparture : null;
+        if (computer.Comp.OpeningDeparture != departure)
+        {
+            computer.Comp.OpeningDeparture = departure;
+            Dirty(computer);
+        }
 
         if (_tacticalLand.TryRefreshActiveSessionUi(computer))
             return;
@@ -978,6 +1043,9 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
                 if (HasComp<Content.Shared.CMU14.Dropship.TacticalLand.EphemeralDropshipDestinationComponent>(uid))
                     continue;
 
+                if (IsRecallOnlyDestination(uid) || IsForeignDestination(computer, comp)) // CMU14: only the ship can call its dropship home; own-pads-only dropships list only their pads
+                    continue;
+
                 if (TryComp(uid, out ThirdPartyDropshipReturnDestinationComponent? returnDestination) &&
                     returnDestination.Shuttle != grid)
                 {
@@ -1019,7 +1087,7 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
                 var destination = new Destination(
                     netDestination,
                     Name(uid),
-                    comp.Ship != null,
+                    comp.Ship is { } occupant && !TerminatingOrDeleted(occupant), // CMU14: comp.Ship != null,
                     HasComp<PrimaryLandingZoneComponent>(uid)
                 );
                 destinations.Add(destination);
@@ -1060,6 +1128,7 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
         }
 
         var travelState = new DropshipNavigationTravellingBuiState(ftl.State, ftl.StateTime, destinationName, departureName, doorLockStatus, computer.Comp.RemoteControl, computer.Comp.LaunchAlarmStatus, shipIntegrity != null, shipIntegrity?.MasterAlarmSilenced ?? false); // CMU14: alarm state
+        travelState.CanCancelFlyby = dropship != null && CanCancelFlyby(dropship, ftl); // CMU14
         _ui.SetUiState(computer.Owner, DropshipNavigationUiKey.Key, travelState);
     }
 
@@ -1605,8 +1674,8 @@ public sealed partial class DropshipSystem : SharedDropshipSystem
                 }
 
                 var crashAnnouncement = Loc.GetString("rmc-announcement-emergency-dropship-crash");
-                _marineAnnounce.AnnounceToMarines(crashAnnouncement, dropship.CrashWarningSound, faction: crashFaction);
-                _marineAnnounce.AnnounceAlertLevel(RMCAlertLevels.Delta, crashAnnouncement);
+                _marineAnnounce.AnnounceToMarines(crashAnnouncement, dropship.CrashWarningSound, faction: crashFaction,
+                    overlay: new CMUAnnouncementOverlay(_alertLevelSystem.GetOverlay(RMCAlertLevels.Delta), crashAnnouncement)); // RMC14
                 continue;
             }
 

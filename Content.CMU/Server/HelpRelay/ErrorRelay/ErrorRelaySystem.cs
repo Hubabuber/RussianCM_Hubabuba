@@ -50,6 +50,7 @@ public sealed class ErrorRelaySystem : EntitySystem, ILogHandler
 
     private const string RelaySawmill = "helprelay";
     private const string SelfSawmill = "errorrelay";
+    private const string HubSawmill = "hub";
 
     private readonly ConcurrentQueue<ErrorLine> _buffer = new();
 
@@ -110,9 +111,10 @@ public sealed class ErrorRelaySystem : EntitySystem, ILogHandler
             return;
 
         // Upstream marks player explosions Extreme past an intensity threshold and smite verbs
-        // declare Extreme impacts; normal rounds produce too many of both for the feed. In-game
+        // declare Extreme impacts; normal rounds produce too many of both for the feed. Recyclers,
+        // kitchen spikes and FTL shuttles gib in normal round flow, so Gib stays out too. In-game
         // admin chat alerts still fire from the source.
-        if (ev.Type is LogType.Explosion or LogType.Verb)
+        if (ev.Type is LogType.Explosion or LogType.Verb or LogType.Gib)
             return;
 
         var message = ErrorRelayFormat.Truncate(ErrorRelayFormat.Sanitize(ev.Message), AdminLineCap);
@@ -158,6 +160,11 @@ public sealed class ErrorRelaySystem : EntitySystem, ILogHandler
         // feed the loop that logged it.
         if (sawmillName == RelaySawmill || sawmillName == SelfSawmill
             || sawmillName.StartsWith($"{RelaySawmill}.") || sawmillName.StartsWith($"{SelfSawmill}."))
+            return;
+
+        // The engine hub sawmill logs only hub advertisement plumbing; a transient advertise
+        // failure per heartbeat retries successfully next interval, so the console keeps the record.
+        if (sawmillName == HubSawmill || sawmillName.StartsWith($"{HubSawmill}."))
             return;
 
         var level = message.Level;
@@ -214,12 +221,19 @@ public sealed class ErrorRelaySystem : EntitySystem, ILogHandler
             return;
 
         var dropped = Interlocked.Exchange(ref _dropped, 0);
-        while (_buffer.TryDequeue(out var line))
-            _carry.Add(line);
+        // A sustained storm must not grow the main-thread backlog beyond the input cap.
+        for (var i = 0; i < BufferCap && _buffer.TryDequeue(out var line); i++)
+        {
+            if (_carry.Count < BufferCap)
+                _carry.Add(line);
+            else
+                dropped++;
+        }
 
         if (_carry.Count == 0 && dropped == 0)
             return;
 
+        ErrorRelayFormat.GroupRepeated(_carry);
         var context = _relay.GetContext();
         _context = context;
 
@@ -276,6 +290,25 @@ public sealed record ErrorLine
 /// </summary>
 public static class ErrorRelayFormat
 {
+    // A single exception can alternate between a component lookup error and a runtime
+    // stack trace every tick. Group equal entries in first-seen order before splitting posts.
+    internal static void GroupRepeated(List<ErrorLine> lines)
+    {
+        if (lines.Count < 2)
+            return;
+
+        var counts = new Dictionary<ErrorLine, int>();
+        foreach (var line in lines)
+            counts[line] = counts.GetValueOrDefault(line) + 1;
+
+        var index = 0;
+        foreach (var (line, count) in counts)
+        {
+            for (var i = 0; i < count; i++)
+                lines[index++] = line;
+        }
+    }
+
     // One entry may use this many chars; the batch builder assumes every entry fits its budget.
     public const int LineCap = 1200;
 

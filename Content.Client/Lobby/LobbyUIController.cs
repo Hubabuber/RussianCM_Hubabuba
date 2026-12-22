@@ -7,6 +7,7 @@ using Content.Client.Inventory;
 using Content.Client.Lobby.UI;
 using Content.Client.Players.PlayTimeTracking;
 using Content.Shared._RMC14.Armor;
+using Content.Shared._RMC14.UniformAccessories; // CMU14
 using Content.Shared.CMU14.Allegiance;
 using Content.Shared.CMU14.Origin;
 using Content.Shared.CMU14.Threats;
@@ -185,6 +186,7 @@ public sealed partial class LobbyUIController : UIController, IOnStateEntered<Lo
     public void OnStateExited(LobbyState state)
     {
         PreviewPanel?.SetLoaded(false);
+        _savePanel?.Close(); // CMU14: a modal draft prompt must not survive the lobby.
         _characterSetup?.Shutdown();
         _profileEditor?.Orphan();
         _characterSetup?.Orphan();
@@ -332,27 +334,24 @@ public sealed partial class LobbyUIController : UIController, IOnStateEntered<Lo
         _profileEditor?.RefreshRMC(_linkAccount.Tier);
     }
 
+    // CMU14 Personnel Begin: keep a rejected draft in the editor.
     private void SaveProfile()
     {
-        DebugTools.Assert(EditedProfile != null);
-
-        if (EditedProfile == null || EditedSlot == null)
+        if (!TrySaveDraft())
             return;
 
-        var selected = _preferencesManager.Preferences?.SelectedCharacterIndex;
-
-        if (selected == null)
-            return;
-
-        _preferencesManager.UpdateCharacter(EditedProfile, EditedSlot.Value);
         ReloadCharacterSetup();
+        _characterSetup?.MarkSent();
+        PersonnelTone(true);
     }
+    // CMU14 End
 
     private void CloseProfileEditor()
     {
         if (_profileEditor == null)
             return;
 
+        _profileEditor.CloseJobWindows(); // CMU14: do not leave job dialogs bound to a discarded profile.
         _profileEditor.SetProfile(null, null);
         _profileEditor.Visible = false;
 
@@ -366,31 +365,9 @@ public sealed partial class LobbyUIController : UIController, IOnStateEntered<Lo
         // cmu edit end
     }
 
-    private void OpenSavePanel()
-    {
-        if (_savePanel is { IsOpen: true })
-            return;
-
-        _savePanel = new CharacterSetupGuiSavePanel();
-
-        _savePanel.SaveButton.OnPressed += _ =>
-        {
-            SaveProfile();
-
-            _savePanel.Close();
-
-            CloseProfileEditor();
-        };
-
-        _savePanel.NoSaveButton.OnPressed += _ =>
-        {
-            _savePanel.Close();
-
-            CloseProfileEditor();
-        };
-
-        _savePanel.OpenCentered();
-    }
+    // CMU14 Personnel Begin: share the desktop close action with the observer window.
+    private void OpenSavePanel() => OpenSavePanel("cmu-files-leave", CloseProfileEditor);
+    // CMU14 End
 
     private (CharacterSetupGui, HumanoidProfileEditor) EnsureGui()
     {
@@ -417,43 +394,10 @@ public sealed partial class LobbyUIController : UIController, IOnStateEntered<Lo
 
         _characterSetup = new CharacterSetupGui(_profileEditor);
 
-        _characterSetup.CloseButton.OnPressed += _ =>
-        {
-            // Open the save panel if we have unsaved changes.
-            if (_profileEditor.Profile != null && _profileEditor.IsDirty)
-            {
-                OpenSavePanel();
-
-                return;
-            }
-
-            // Reset sliders etc.
-            CloseProfileEditor();
-        };
-
+        // CMU14 Personnel Begin: changing the file must use the same confirmation as closing.
+        BindPersonnel(_characterSetup);
         _profileEditor.Save += SaveProfile;
-
-        _characterSetup.SelectCharacter += args =>
-        {
-            _preferencesManager.SelectCharacter(args);
-            ReloadCharacterSetup();
-        };
-
-        _characterSetup.DeleteCharacter += args =>
-        {
-            _preferencesManager.DeleteCharacter(args);
-
-            // Reload everything
-            if (EditedSlot == args)
-            {
-                ReloadCharacterSetup();
-            }
-            else
-            {
-                // Only need to reload character pickers
-                _characterSetup?.ReloadCharacterPickers();
-            }
-        };
+        // CMU14 End
 
         if (_stateManager.CurrentState is LobbyState lobby)
         {
@@ -474,14 +418,12 @@ public sealed partial class LobbyUIController : UIController, IOnStateEntered<Lo
         GiveDummyJobClothes(dummy, profile, job);
 
         var (key, proto) = LoadoutSystem.GetJobLoadoutInfo(job.ID, _prototypeManager);
-        if (proto != null)
-        {
-            var loadout = profile.GetLoadoutOrDefault(key, _playerManager.LocalSession, profile.Species, EntityManager, _prototypeManager);
-            GiveDummyLoadout(dummy, loadout);
-            ColonistClothingPreview.Apply(EntityManager, _prototypeManager, dummy, profile, key);
-        }
-        GiveDummyLoadout(dummy, profile.GetLoadoutOrDefault(HumanoidCharacterProfile.GlobalLoadoutId,
-            _playerManager.LocalSession, profile.Species, EntityManager, _prototypeManager)); // CMU14
+        // CMU14: finish job and global equipment before attaching their accessories.
+        var loadout = proto != null
+            ? profile.GetLoadoutOrDefault(key, _playerManager.LocalSession, profile.Species, EntityManager, _prototypeManager)
+            : null;
+        GiveDummyLoadout(dummy, loadout, profile.GetLoadoutOrDefault(HumanoidCharacterProfile.GlobalLoadoutId,
+            _playerManager.LocalSession, profile.Species, EntityManager, _prototypeManager));
     }
 
     /// <summary>
@@ -498,23 +440,50 @@ public sealed partial class LobbyUIController : UIController, IOnStateEntered<Lo
         return _prototypeManager.Index<JobPrototype>(highPriorityJob.Id ?? SharedGameTicker.FallbackOverflowJob);
     }
 
-    public void GiveDummyLoadout(EntityUid uid, RoleLoadout? roleLoadout)
+    // CMU14: only wearable in-hand accessories belong on the clothing preview.
+    public void GiveDummyLoadout(EntityUid uid, params RoleLoadout?[] roleLoadouts)
     {
-        if (roleLoadout == null)
-            return;
+        var accessories = new List<EntProtoId>();
 
-        foreach (var group in roleLoadout.SelectedLoadouts.Values)
+        foreach (var roleLoadout in roleLoadouts)
         {
-            foreach (var loadout in group)
+            // CMU14: spawn gives earlier groups first choice of an equipment slot.
+            // if (roleLoadout == null)
+            if (roleLoadout == null || !_prototypeManager.TryIndex(roleLoadout.Role, out var role))
+                continue;
+
+            // CMU14: the preview replaces items, so apply higher-priority groups last.
+            // foreach (var group in roleLoadout.SelectedLoadouts.Values)
+            foreach (var (_, group) in roleLoadout.SelectedLoadouts.OrderByDescending(pair => role.Groups.IndexOf(pair.Key)))
             {
-                if (!_prototypeManager.TryIndex(loadout.Prototype, out var loadoutProto))
-                    continue;
+                foreach (var loadout in group)
+                {
+                    if (!_prototypeManager.TryIndex(loadout.Prototype, out var loadoutProto))
+                        continue;
 
-                if (_prototypeManager.TryIndex(loadoutProto.StartingGear, out var startingGear))
-                    GiveDummyEquipmentLoadout(uid, startingGear);
+                    if (_prototypeManager.TryIndex(loadoutProto.StartingGear, out var startingGear))
+                    {
+                        GiveDummyEquipmentLoadout(uid, startingGear);
+                        accessories.AddRange(startingGear.Inhand);
+                    }
 
-                GiveDummyEquipmentLoadout(uid, loadoutProto);
+                    GiveDummyEquipmentLoadout(uid, loadoutProto);
+                    accessories.AddRange(loadoutProto.Inhand);
+                }
             }
+        }
+
+        var accessorySystem = EntityManager.System<SharedUniformAccessorySystem>();
+        foreach (var accessoryPrototype in accessories)
+        {
+            if (!_prototypeManager.TryIndex(accessoryPrototype, out var prototype)
+                || !prototype.HasComp<UniformAccessoryComponent>(EntityManager.ComponentFactory))
+                continue;
+
+            var accessory = EntityManager.SpawnEntity(accessoryPrototype, MapCoordinates.Nullspace);
+            MarkPreviewEntity(accessory);
+            if (!accessorySystem.TryInsertToValidSlot(accessory, uid))
+                EntityManager.DeleteEntity(accessory);
         }
     }
 
@@ -526,8 +495,8 @@ public sealed partial class LobbyUIController : UIController, IOnStateEntered<Lo
             return;
         }
 
-        // Preview dummies only need visible equipment. In-hand and storage loadouts can fire
-        // real pickup/fill behavior, including sounds, every time the preview refreshes.
+        // Preview dummies only need visible equipment. In-hand accessories attach after all
+        // clothing is final; other in-hand and storage items would fire pickup/fill behavior.
         foreach (var slot in slots)
         {
             var itemType = loadout.GetGear(slot.Name);
@@ -636,17 +605,7 @@ public sealed partial class LobbyUIController : UIController, IOnStateEntered<Lo
         {
             DebugTools.Assert(job != null);
 
-            GiveDummyJobClothes(dummyEnt, humanoid, job);
-
-            var (key, proto) = LoadoutSystem.GetJobLoadoutInfo(job.ID, _prototypeManager);
-            if (proto != null)
-            {
-                var loadout = humanoid.GetLoadoutOrDefault(key, _playerManager.LocalSession, humanoid.Species, EntityManager, _prototypeManager);
-                GiveDummyLoadout(dummyEnt, loadout);
-                ColonistClothingPreview.Apply(EntityManager, _prototypeManager, dummyEnt, humanoid, key);
-            }
-            GiveDummyLoadout(dummyEnt, humanoid.GetLoadoutOrDefault(HumanoidCharacterProfile.GlobalLoadoutId,
-                _playerManager.LocalSession, humanoid.Species, EntityManager, _prototypeManager)); // CMU14
+            GiveDummyJobClothesLoadout(dummyEnt, job, humanoid); // CMU14: share the final equipment/accessory pass.
         }
 
         return dummyEnt;

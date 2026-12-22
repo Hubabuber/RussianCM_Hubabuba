@@ -2,6 +2,7 @@ using Content.Shared.Access.Systems;
 using Content.Shared.Administration.Logs;
 using Content.Shared.Clothing;
 using Content.Shared.CMU14.Items; // CMU14
+using Content.Shared.CMU14.Yautja; // CMU14
 using Content.Shared.CriminalRecords.Systems;
 using Content.Shared.Database;
 using Content.Shared.Examine;
@@ -201,7 +202,12 @@ public sealed partial class IdentitySystem : EntitySystem
             return;
 
         var representation = GetIdentityRepresentation(ent.Owner);
-        var name = GetIdentityName(ent, representation);
+        // CMU14: var name = GetIdentityName(ent, representation);
+        var visibility = GetIdentityVisibility(ent);
+        var name = representation.ToStringKnown(!visibility.Cancelled, visibility.NameOverride);
+        var coverage = new Content.Shared.CMU14.Language.FaceCoverageUpdatedEvent(visibility.Cancelled);
+        RaiseLocalEvent(ent, ref coverage);
+        // CMU14 End
 
         // Clone the old entity's grammar to the identity entity, for loc purposes.
         if (TryComp<GrammarComponent>(ent, out var grammar))
@@ -220,6 +226,10 @@ public sealed partial class IdentitySystem : EntitySystem
 
             Dirty(ident, identityGrammar);
         }
+
+        // CMU14: compare and publish the Yautja's public alias before logging a change.
+        if (TryComp<YautjaComponent>(ent, out var yautja))
+            name = Loc.GetString(yautja.IdentityName);
 
         if (name == Name(ident))
             return;
@@ -253,6 +263,14 @@ public sealed partial class IdentitySystem : EntitySystem
     /// </returns>
     private string GetIdentityName(EntityUid target, IdentityRepresentation representation)
     {
+        // CMU14: share the live clothing check with voice masking.
+        var visibility = GetIdentityVisibility(target);
+        return representation.ToStringKnown(!visibility.Cancelled, visibility.NameOverride);
+    }
+
+    public SeeIdentityAttemptEvent GetIdentityVisibility(EntityUid target)
+    {
+        // CMU14 End
         var ev = new SeeIdentityAttemptEvent();
 
         RaiseLocalEvent(target, ev);
@@ -263,7 +281,8 @@ public sealed partial class IdentitySystem : EntitySystem
             OnSeeIdentity((neck.Value, blocker), ref ev);
         }
         // CMU14 End
-        return representation.ToStringKnown(!ev.Cancelled, ev.NameOverride);
+        // CMU14: return representation.ToStringKnown(!ev.Cancelled, ev.NameOverride);
+        return ev;
     }
 
     /// <summary>

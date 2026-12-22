@@ -81,6 +81,13 @@ public sealed partial class SharedGasMaskSystem : EntitySystem
         return false;
     }
 
+    // RuCM changes — CFB-02: measure the filter of the specific item supplying airway coverage.
+    public bool HasWorkingAerosolFilter(EntityUid item) => // RuCM changes
+        TryGetFilterSlot(item, out var slot) && // RuCM changes
+        slot.Item is { } cartridge && // RuCM changes
+        TryComp<GasMaskFilterComponent>(cartridge, out var filter) && // RuCM changes
+        !IsFilterBroken((cartridge, filter)); // RuCM changes
+
     // Filter-equipped gear relies on its cartridge. Only other worn gear can supply passive spore protection.
     public bool CanUsePassiveSporeProtection(EntityUid item) =>
         !(TryComp<MaskComponent>(item, out var mask) && mask.IsToggled) &&
@@ -185,9 +192,14 @@ public sealed partial class SharedGasMaskSystem : EntitySystem
 
     private void OnMaskExamined(Entity<MycotoxinProtectionComponent> ent, ref ExaminedEvent args)
     {
+        // helmets like the M35 block mycotoxin with no filter slot at all, so don't tell them one is missing
         if (!TryComp<ItemSlotsComponent>(ent.Owner, out var slots) ||
-            !_itemSlots.TryGetSlot((ent.Owner, slots), "filter", out var slot) ||
-            slot.ContainerSlot?.ContainedEntity is not { } filterEnt ||
+            !_itemSlots.TryGetSlot((ent.Owner, slots), "filter", out var slot))
+        {
+            return;
+        }
+
+        if (slot.ContainerSlot?.ContainedEntity is not { } filterEnt ||
             !TryComp(filterEnt, out GasMaskFilterComponent? filter))
         {
             args.PushMarkup(Loc.GetString("cmu-gasmask-no-filter"));

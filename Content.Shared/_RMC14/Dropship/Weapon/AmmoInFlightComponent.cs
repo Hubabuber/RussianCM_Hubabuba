@@ -16,6 +16,12 @@ public sealed partial class AmmoInFlightComponent : Component
     [DataField, AutoNetworkedField]
     public EntityCoordinates Target;
 
+    // CMU14: server-side fixed cluster footprint.
+    [DataField] public bool CMUClusterPattern;
+    [DataField] public List<System.Numerics.Vector2> CMUOffsets = new();
+    [DataField] public List<MapId> CMUSurfaces = new();
+    [DataField] public int CMUImpactIndex;
+
     [DataField, AutoNetworkedField]
     public bool SpawnedMarker;
 
@@ -75,11 +81,20 @@ public sealed partial class AmmoInFlightComponent : Component
     [DataField, AutoNetworkedField]
     public int ZLevelPenetration = 0;
 
-    [DataField, AutoNetworkedField]
-    public bool ApplyEffectsOnPenetrationLevels = false;
+    // CMU14: per-level effects and lowest-level targeting removed; a munition never detonates below its target.
+    // [DataField, AutoNetworkedField]
+    // public bool ApplyEffectsOnPenetrationLevels = false;
+    //
+    // [DataField, AutoNetworkedField]
+    // public bool TargetLowestZLevel = false;
 
+    // CMU14: roof breach. Tiles deleted at the first sealed ceiling level by one fire sequence; 0 never breaches.
     [DataField, AutoNetworkedField]
-    public bool TargetLowestZLevel = false;
+    public int BreachRadius = 0;
+
+    // CMU14: tier 4 reach. Passes intact rock and never opens it; depth is still bounded by ZLevelPenetration.
+    [DataField, AutoNetworkedField]
+    public bool PenetratesRock = false;
 
     [DataField, AutoNetworkedField]
     public TimeSpan SoundTravelTime = TimeSpan.FromSeconds(1.1);
@@ -122,6 +137,14 @@ public sealed partial class AmmoInFlightComponent : Component
 
     [DataField, AutoNetworkedField]
     public RMCFire? Fire;
+
+    // CMU14: particle explosions
+    [DataField]
+    public EntProtoId? FallEffect;
+
+    [DataField]
+    public TimeSpan FallAt;
+    // CMU14
 
     [DataField, AutoNetworkedField]
     public TimeSpan MarkerDuration;

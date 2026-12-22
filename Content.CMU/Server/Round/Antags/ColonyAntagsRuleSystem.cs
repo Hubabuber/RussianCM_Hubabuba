@@ -28,23 +28,34 @@ public sealed partial class ColonyAntagsRuleSystem : GameRuleSystem<ColonyAntags
     [Dependency] private AntagSelectionSystem _antag = default!;
     [Dependency] private AntagPitySystem _pity = default!;
 
-    // Every entry is a per round weighted coin flip
+    // Every entry is a per round weighted coin flip. Extreme antags sit below the
+    // drama antags; keep the total draw roughly constant when tuning for ~5 draws.
     public static readonly Dictionary<string, float> AntagRulePrototypes = new()
     {
-        { "RunawaySynth", 0.5f },
-        { "Fugitive", 0.5f },
-        { "DrugDealer", 0.5f },
+        { "DrugDealer", 0.55f },
+        { "Fugitive", 0.55f },
+        { "RunawaySynth", 0.45f },
         { "StrikeOrganizer", 0.45f },
-        { "Cannibal", 0.40f },
-        { "CLFSleeperAgent", 0.40f },
-        { "Arsonist", 0.40f },
-        { "CLFVeteran", 0.35f },
-        { "SerialKiller", 0.35f },
-        { "CLFSaboteur", 0.30f },
-        { "Vigilante", 0.25f },
-        { "BountyHunter", 0.20f },
-        { "Replicant", 0.20f },
-        { "Rider", 0.20f }
+        { "CLFVeteran", 0.45f },
+        { "BountyHunter", 0.40f },
+        { "Arsonist", 0.35f },
+        { "CLFSaboteur", 0.35f },
+        { "Vigilante", 0.35f },
+        { "Replicant", 0.35f },
+        { "Cannibal", 0.25f },
+        { "CLFSleeperAgent", 0.15f },
+        { "CLFSleeperAgentCommand", 0.05f },
+        { "SerialKiller", 0.20f },
+        { "Rider", 0.20f },
+        { EarlyWarning.EWJoeRuleSystem.AntagId, 0.10f }
+    };
+
+    /// <summary>
+    /// Rules the antag demand boost never raises, so their weight above is a hard ceiling.
+    /// </summary>
+    public static readonly HashSet<string> DemandExemptRules = new()
+    {
+        EarlyWarning.EWJoeRuleSystem.AntagId
     };
 
     public const float CorporateAntagChance = 0.35f;
@@ -72,8 +83,11 @@ public sealed partial class ColonyAntagsRuleSystem : GameRuleSystem<ColonyAntags
 
         foreach (var (antag, chance) in AntagRulePrototypes)
         {
+            if (antag == EarlyWarning.EWJoeRuleSystem.AntagId && GameTicker.CurrentPreset?.ID != "ColonyFall")
+                continue;
+
             var effective = chance;
-            if (demand != null)
+            if (demand != null && !DemandExemptRules.Contains(antag))
                 effective = MathF.Min(chance + boost * demand.GetValueOrDefault(antag), MathF.Max(chance, cap));
 
             if (_random.Prob(effective))
@@ -92,7 +106,8 @@ public sealed partial class ColonyAntagsRuleSystem : GameRuleSystem<ColonyAntags
         var filters = new Dictionary<string, List<ProtoId<AntagPrototype>>>();
         foreach (var rule in AntagRulePrototypes.Keys)
         {
-            if (!_prototypeManager.TryIndex<EntityPrototype>(rule, out var proto)
+            if (DemandExemptRules.Contains(rule)
+                || !_prototypeManager.TryIndex<EntityPrototype>(rule, out var proto)
                 || !proto.TryGetComponent<AntagSelectionComponent>(out var selection))
                 continue;
 

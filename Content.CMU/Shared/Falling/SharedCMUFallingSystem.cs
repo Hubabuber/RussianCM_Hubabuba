@@ -63,7 +63,7 @@ public abstract partial class SharedCMUFallingSystem : EntitySystem
 
         HandlePulling(other, teleporter);
 
-        if (ent.Comp.TeleportDamage != null)
+        if (ent.Comp.TeleportDamage != null && !HasComp<CMUSoftLandingComponent>(other))
         {
             _damageableSystem.TryChangeDamage(args.OtherEntity, ent.Comp.TeleportDamage, origin: ent);
         }
@@ -90,7 +90,7 @@ public abstract partial class SharedCMUFallingSystem : EntitySystem
             _pulling.TryStopPull(pulling, pullable, user);
             _transform.SetMapCoordinates(user, teleport);
             _transform.SetMapCoordinates(pulling, teleport);
-            _pulling.TryStartPull(user, pulling);
+            _pulling.TryStartPull(user, pulling, restoringPull: true);
         }
         else
         {

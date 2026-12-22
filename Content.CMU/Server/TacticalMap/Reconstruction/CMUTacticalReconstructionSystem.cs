@@ -2,6 +2,7 @@ using Stopwatch = System.Diagnostics.Stopwatch;
 using System.Linq;
 using System.Numerics;
 using Content.Shared.Access.Systems;
+using Content.Shared.CMU14.Ambassador;
 using Content.Shared.CMU14.TacticalMap.Reconstruction;
 using Content.Shared.CMU14.ZLevels.Core.Components;
 using Content.Shared.Interaction;
@@ -128,7 +129,7 @@ public sealed partial class CMUTacticalReconstructionSystem : EntitySystem
             ? console == actor
             : _access.IsAllowed(actor, console) && _interaction.InRangeUnobstructed(actor, console));
 
-    private bool CanOrder(EntityUid console, EntityUid actor) => !HasComp<GhostComponent>(actor) && CanUse(console, actor) &&
+    private bool CanOrder(EntityUid console, EntityUid actor) => !HasComp<GhostComponent>(actor) && !HasComp<AmbassadorComponent>(actor) && CanUse(console, actor) &&
         (TryComp<TacticalMapUserComponent>(console, out var user) ? user.CanDraw && (user.Marines || user.Xenos || user.Govfor || user.Opfor || user.Clf || user.WeYu) :
             TryComp<TacticalMapComputerComponent>(console, out var computer) &&
             HasDrawingFaction(SharedTacticalMapSystem.NormalizeMapFaction(computer.Faction)) &&
@@ -199,8 +200,9 @@ public sealed partial class CMUTacticalReconstructionSystem : EntitySystem
     private CMUReconSnapshotMessage Snapshot(Survey survey, EntityUid actor, bool canOrder, bool includeCells)
     {
         var a = survey.Atlas;
-        var pos = _transform.GetWorldPosition(actor);
-        var operatorLevel = Array.IndexOf(a.Maps, Transform(actor).MapUid);
+        var positionSource = _tacticalMaps.GetMapPositionSource(actor);
+        var pos = _transform.GetWorldPosition(positionSource);
+        var operatorLevel = Array.IndexOf(a.Maps, Transform(positionSource).MapUid);
         return new CMUReconSnapshotMessage(survey.Generation, a.Origin, a.MinDepth, a.Maps.Length,
             includeCells ? a.Cells.ToArray() : [], Orders(survey).ToArray(), canOrder, a.Width, a.Height)
         {
@@ -377,7 +379,8 @@ public sealed partial class CMUTacticalReconstructionSystem : EntitySystem
             if (user.WeYu && IncludesLayer(survey, CMUReconLayer.WeYu)) combined.AddRange(FactionOrders(survey, SharedTacticalMapSystem.WeYuFaction));
             return combined;
         }
-        if (string.IsNullOrEmpty(survey.Faction)) return [];
+        // Ambassadors ride along for the map itself, never for a side's orders and drawings.
+        if (string.IsNullOrEmpty(survey.Faction) || HasComp<AmbassadorComponent>(survey.Actor)) return [];
         var orders = survey.Layer == CMUReconLayer.Squad ? new List<CMUReconOrder>() : FactionOrders(survey, survey.Faction);
         if (IncludesLayer(survey, CMUReconLayer.Squad) &&
             EntityManager.System<Content.Server._RMC14.TacticalMap.TacticalMapSystem>().ReconstructionViewerSquad(survey.Source) is { } squad)

@@ -123,6 +123,7 @@
     icon:
       sprite: /Textures/_RMC14/Interface/map_blips.rsi
       state: spp_pvt
+  - type: MarineOrders
   - type: Skills
     skills:
       RMCSkillEndurance: 2
@@ -287,6 +288,7 @@
     icon:
       sprite: /Textures/_RMC14/Interface/map_blips.rsi
       state: rmc_rifleman
+  - type: MarineOrders
   - type: Skills
     skills:
       RMCSkillEndurance: 2
@@ -451,6 +453,7 @@
     icon:
       sprite: /Textures/_RMC14/Interface/map_blips.rsi
       state: private
+  - type: MarineOrders
   - type: Skills
     skills:
       RMCSkillEndurance: 2
@@ -615,6 +618,7 @@
     icon:
       sprite: /Textures/_RMC14/Interface/map_blips.rsi
       state: spp_pvt
+  - type: MarineOrders
   - type: Skills
     skills:
       RMCSkillEndurance: 2
@@ -914,7 +918,7 @@
   id: RUMCGearTWEMedic
   equipment:
     head: RMCHeadParaBeret
-    jumpsuit: RMCJumpsuitMarineParaPDW90
+    jumpsuit: RMCJumpsuitMarinePara
     outerClothing: RMCArmorParaVest
     gloves: RMCHandsVeteranRoyalMarine
     shoes: RMCBootsRoyalFilled
@@ -971,7 +975,7 @@
   - type: TacticalMapIcon
     icon:
       sprite: /Textures/_RMC14/Interface/map_blips.rsi
-      state: rmc_rifleman
+      state: rmc_medic
   - type: Skills
     skills:
       RMCSkillEndurance: 2
@@ -1236,7 +1240,7 @@
   - type: TacticalMapIcon
     icon:
       sprite: /Textures/_RMC14/Interface/map_blips.rsi
-      state: private
+      state: engi
   - type: Skills
     skills:
       RMCSkillEndurance: 2
@@ -1253,7 +1257,7 @@
   startingGear: RUMCGearUAEngineer
   spawnMenuRoleName: Engineer UA (ambassador unit)
   greeting: rumc-unit-rumcjobuaengineer-greeting
-  icon: RMCJobIconFreelancerStandard
+  icon: CMJobIconCombatTech
   joinNotifyCrew: false
   supervisors: rumc-unit-supervisors
   accessGroups:
@@ -1277,6 +1281,7 @@
 
 - type: thirdParty
   id: RUMCMercsUPP
+  allowSavedCharacters: true
   displayName: Nameless mercenaries (UPP)
   announceAsSurvivors: false
   announcearrival: ''
@@ -1301,6 +1306,7 @@
 
 - type: thirdParty
   id: RUMCMercsTWE
+  allowSavedCharacters: true
   displayName: Nameless mercenaries (TWE)
   announceAsSurvivors: false
   announcearrival: ''
@@ -1325,6 +1331,7 @@
 
 - type: thirdParty
   id: RUMCMercsUA
+  allowSavedCharacters: true
   displayName: Nameless mercenaries (UA)
   announceAsSurvivors: false
   announcearrival: ''
@@ -1349,6 +1356,7 @@
 
 - type: thirdParty
   id: RUMCMercsICSC
+  allowSavedCharacters: true
   displayName: Nameless mercenaries (ICSC)
   announceAsSurvivors: false
   announcearrival: ''
@@ -1373,6 +1381,7 @@
 
 - type: thirdParty
   id: RUMCMedicsUPP
+  allowSavedCharacters: true
   speaksColonyLanguage: true
   displayName: UPP medics
   announceAsSurvivors: false
@@ -1396,6 +1405,7 @@
 
 - type: thirdParty
   id: RUMCEngineersUPP
+  allowSavedCharacters: true
   speaksColonyLanguage: true
   displayName: UPP engineers
   announceAsSurvivors: false
@@ -1419,6 +1429,7 @@
 
 - type: thirdParty
   id: RUMCMedicsTWE
+  allowSavedCharacters: true
   displayName: TWE medics
   announceAsSurvivors: false
   partyspawn: RUMCMedicsSpawnTWE
@@ -1441,6 +1452,7 @@
 
 - type: thirdParty
   id: RUMCEngineersTWE
+  allowSavedCharacters: true
   displayName: TWE engineers
   announceAsSurvivors: false
   partyspawn: RUMCEngineersSpawnTWE
@@ -1463,6 +1475,7 @@
 
 - type: thirdParty
   id: RUMCMedicsUA
+  allowSavedCharacters: true
   displayName: UA medics
   announceAsSurvivors: false
   partyspawn: RUMCMedicsSpawnUA
@@ -1485,6 +1498,7 @@
 
 - type: thirdParty
   id: RUMCEngineersUA
+  allowSavedCharacters: true
   displayName: UA engineers
   announceAsSurvivors: false
   partyspawn: RUMCEngineersSpawnUA

@@ -9,6 +9,7 @@ using Content.Shared.CMU14.Dropship.GunshipControls; // CMU14
 using Content.Shared.CMU14.Xenomorphs.Pathogen;
 using Content.Shared.CMU14.Xenomorphs.Pathogen.Overmind; // CMU14
 using Content.Shared._RMC14.AntiAir; // CMU14: IX-50 MGAD
+using Content.Shared._RMC14.Announce;
 using Content.Shared._RMC14.ARES;
 using Content.Shared._RMC14.ARES.Logs;
 using Content.Shared._RMC14.Areas;
@@ -52,6 +53,7 @@ using Robust.Shared.Prototypes;
 // CMU14: Force on Force roles, hijacking, announcements and identification.
 using Robust.Shared.Random;
 using Robust.Shared.Timing;
+using Content.Shared.CMU14.Announce.Overlay; // CMU14
 
 namespace Content.Shared._RMC14.Dropship;
 
@@ -86,6 +88,9 @@ public abstract partial class SharedDropshipSystem : EntitySystem
 
     private static readonly EntProtoId<ARESLogTypeComponent> LogCat = "ARESTabDropshipLogs";
     private static readonly ProtoId<JobPrototype> QueenRole = "CMXenoQueen";
+    private static readonly EntProtoId<CMUAnnouncementPresetComponent> LZDesignatedOverlay = "CMUAnnouncementMarineCommand";
+    private static readonly EntProtoId<CMUAnnouncementPresetComponent> LZDesignatedAutoOverlay = "CMUAnnouncementMarineCommandNoPortrait";
+    private static readonly EntProtoId<CMUAnnouncementPresetComponent> LZDesignatedAutoOverlayOpfor = "CMUAnnouncementOpforCommandNoPortrait"; // CMU14
 
     public override void Initialize()
     {
@@ -896,14 +901,9 @@ public abstract partial class SharedDropshipSystem : EntitySystem
         if (!TryComp(grid, out FTLComponent? ftl) || !TryComp(grid, out DropshipComponent? dropship))
             return;
 
-        if (dropship.WithdrawEvacuating)
-            return;
-
-        // CMU14: the cancel button aborts flights, not refuels; the landing cooldown is the refuel window
-        if (ftl.State == FTLState.Cooldown)
-            return;
-
-        if (dropship.Destination != dropship.DepartureLocation ||
+        // CMU14: shared with the server's flight screen. Original destination check:
+        // if (dropship.Destination != dropship.DepartureLocation ||
+        if (!CanCancelFlyby(dropship, ftl) ||
             _timing.CurTime + dropship.CancelFlightTime >= ftl.StateTime.End)
             return;
 
@@ -1181,7 +1181,9 @@ public abstract partial class SharedDropshipSystem : EntitySystem
         bool hijack = false,
         float? startupTime = null,
         float? hyperspaceTime = null,
-        bool offset = false)
+        // CMU14: bool offset = false)
+        bool offset = false,
+        bool fleetTransfer = false)
     {
         return false;
     }
@@ -1230,9 +1232,10 @@ public abstract partial class SharedDropshipSystem : EntitySystem
     private bool TryDropshipLaunchPopup(EntityUid computer, EntityUid user, bool predicted)
     {
         var roundDuration = _gameTicker.RoundDuration();
-        if (roundDuration < _dropshipInitialDelay && !IsExemptFromInitialDelay(computer)) // CMU14
+        var initialDelay = GetInitialDelay(computer); // CMU14: a console can set its own
+        if (roundDuration < initialDelay && !IsExemptFromInitialDelay(computer)) // CMU14
         {
-            var minutesLeft = Math.Max(1, (int)(_dropshipInitialDelay - roundDuration).TotalMinutes);
+            var minutesLeft = Math.Max(1, (int)(initialDelay - roundDuration).TotalMinutes);
             var msg = Loc.GetString("rmc-dropship-pre-flight-fueling", ("minutes", minutesLeft));
 
             if (predicted)
@@ -1385,7 +1388,20 @@ public abstract partial class SharedDropshipSystem : EntitySystem
         RefreshUI();
 
         var message = Loc.GetString("rmc-announcement-ares-lz-designated", ("name", Name(lz)));
-        _marineAnnounce.AnnounceARESStaging(actor, message, null, null, desiredFaction);
+        // RMC14: on-screen LZ notice, CMU14 keeps the faction filter.
+        var overlayText = Loc.GetString("cmu-announcement-lz-designated-overlay", ("name", Name(lz)));
+        // CMU14: GOVFOR and OPFOR command get the classic portrait card their signed announcements use
+        var classicPortrait = Exists(actor) &&
+                              SharedMarineAnnounceSystem.ResolveAnnouncementFaction(desiredFaction) is "govfor" or "opfor";
+        CMUAnnouncementOverlay? overlay = classicPortrait
+            ? null
+            : Exists(actor)
+                ? new CMUAnnouncementOverlay(LZDesignatedOverlay, overlayText, actor)
+                : new CMUAnnouncementOverlay(SharedMarineAnnounceSystem.ResolveAnnouncementFaction(desiredFaction) == "opfor" ? LZDesignatedAutoOverlayOpfor : LZDesignatedAutoOverlay, overlayText); // CMU14: OPFOR's is red
+
+        _marineAnnounce.AnnounceARESStaging(actor, message, null, null, desiredFaction, overlay: overlay);
+        if (classicPortrait)
+            _marineAnnounce.AnnounceClassicPortrait(actor, overlayText, desiredFaction); // CMU14
 
         return true;
     }

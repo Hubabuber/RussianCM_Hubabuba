@@ -4,6 +4,9 @@
   name: hunting bracer
   description: A heavy wrist computer packed with alien hunting tools.
   components:
+  - type: CMArmor
+    melee: 40
+    bullet: 40
   - type: GuideHelp
     guides:
     - AU14YautjaHonorCode
@@ -217,6 +220,9 @@
   description: A pair of strange alien bracers, adapted for human biology.
   suffix: Yautja, Thrall
   components:
+  - type: CMArmor
+    melee: 40
+    bullet: 40
   - type: Sprite
     sprite: CMU14/Yautja/bracer.rsi
     state: bracer
@@ -1944,6 +1950,9 @@
     drawdepth: Effects
     state: "chain"
   - type: Beam
+  # the beam is drawn once between the two ends and never follows them, so it has to go away on its own
+  - type: TimedDespawn
+    lifetime: 1
   - type: Tag
     tags:
     - HideContextMenu
@@ -3678,4 +3687,7 @@
   id: CMUYautjaResearchBracer
   suffix: We-Yu research
   components:
+  - type: CMUExperiment
+  - type: Contraband
+    severity: GrandTheft
   - type: YautjaTrackerHiddenUntil

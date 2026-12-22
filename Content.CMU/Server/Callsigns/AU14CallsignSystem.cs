@@ -45,6 +45,8 @@ public sealed partial class AU14CallsignSystem : EntitySystem
     };
 
     private readonly Dictionary<string, string> _commandWords = new();
+    // the word of the first fixed callsign on a faction's net (OBSIDIAN for the Lasalle HIG)
+    private readonly Dictionary<string, string> _fixedCommandWords = new();
     private readonly Dictionary<EntityUid, string> _squadWords = new();
 
     // custom callsign groups created from the directory console, per faction
@@ -98,7 +100,27 @@ public sealed partial class AU14CallsignSystem : EntitySystem
             OnCallsignSpeakerName,
             after: [typeof(RankSystem)]);
 
+        // squad menu asks for the callsigns of its squad, answered for the owner's faction only
+        SubscribeLocalEvent<AU14CallsignComponent, AU14GetSquadCallsignsEvent>(OnGetSquadCallsigns);
+
         InitializeConsole();
+        InitializeFixed();
+    }
+
+    private void OnGetSquadCallsigns(Entity<AU14CallsignComponent> ent, ref AU14GetSquadCallsignsEvent args)
+    {
+        if (!_commsEnabled)
+            return;
+
+        foreach (var member in args.Members)
+        {
+            if (TryComp(member, out AU14CallsignComponent? theirs) &&
+                theirs.Faction == ent.Comp.Faction &&
+                !string.IsNullOrEmpty(theirs.Callsign))
+            {
+                args.Callsigns[GetNetEntity(member)] = theirs.Callsign;
+            }
+        }
     }
 
     public override void Update(float frameTime)
@@ -132,6 +154,7 @@ public sealed partial class AU14CallsignSystem : EntitySystem
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
     {
         _commandWords.Clear();
+        _fixedCommandWords.Clear();
         _squadWords.Clear();
         _groups.Clear();
         _categoryWords.Clear();
@@ -243,6 +266,13 @@ public sealed partial class AU14CallsignSystem : EntitySystem
 
     private void Assign(EntityUid uid, AU14CallsignComponent callsign)
     {
+        // fixed callsigns keep their suffix; only the element word (task group or command) can change
+        if (callsign.Fixed)
+        {
+            UpdateFullCallsign(uid, callsign);
+            return;
+        }
+
         var role = CompOrNull<AU14CallsignRoleComponent>(uid);
 
         // diplomats and similar roles stay off the net entirely
@@ -313,6 +343,10 @@ public sealed partial class AU14CallsignSystem : EntitySystem
         callsign.Callsign = $"{word} {callsign.Suffix}";
 
         PushConsoleStates(callsign.Faction);
+
+        // open squad menus show callsigns next to names, so tell them to refresh
+        var changed = new AU14CallsignChangedEvent(uid);
+        RaiseLocalEvent(ref changed);
     }
 
     // word precedence: task group, then role section, then squad, then command
@@ -333,6 +367,9 @@ public sealed partial class AU14CallsignSystem : EntitySystem
     {
         if (_commandWords.TryGetValue(faction, out var word))
             return word;
+
+        if (_fixedCommandWords.TryGetValue(faction, out var fixedWord))
+            return fixedWord;
 
         return DefaultCommandWords.TryGetValue(faction, out var fallback)
             ? Loc.GetString(fallback)
@@ -487,8 +524,11 @@ public sealed partial class AU14CallsignSystem : EntitySystem
         // and rank like anyone else. frequency 0 is a sentinel channel (ANPRC or
         // tunable raw-frequency path), which stays masked: the real audience there
         // is whoever tuned in, not the public
-        if (args.Channel.Frequency != RadioFrequency.Off && !AU14Callsigns.IsCallsignChannel(args.Channel))
+        if (args.Channel.Frequency != RadioFrequency.Off && !AU14Callsigns.IsCallsignChannel(args.Channel) &&
+            !(ent.Comp.Fixed && string.Equals(args.Channel.Faction, ent.Comp.Faction, StringComparison.OrdinalIgnoreCase)))
+        {
             return;
+        }
 
         ent.Comp.RadioMaskTick = _timing.CurTick;
 
