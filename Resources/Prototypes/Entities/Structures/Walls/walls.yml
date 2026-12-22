@@ -9,6 +9,8 @@
     snap:
     - Wall
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactMetal
   - type: Anchorable
     flags:
     - Anchorable
@@ -107,6 +109,9 @@
   id: WallBrick
   name: brick wall
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactStone
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/brick.rsi
   - type: Icon
@@ -141,6 +146,7 @@
   id: WallBrass
   name: brass wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/brass.rsi
   - type: Icon
@@ -171,6 +177,8 @@
   name: meat wall
   description: Sticky.
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactResin
   - type: Tag
     tags:
     - Structure
@@ -226,6 +234,7 @@
   id: WallGold
   name: gold wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/gold.rsi
   - type: Icon
@@ -268,6 +277,8 @@
   id: WallPlasma
   name: plasma wall
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactGlass
   - type: Sprite
     sprite: Structures/Walls/plasma.rsi
   - type: Icon
@@ -302,6 +313,7 @@
   name: plastitanium wall
   suffix: indestructible
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/plastitanium.rsi
   - type: Icon
@@ -345,6 +357,7 @@
   name: plastitanium wall
   suffix: diagonal, indestructible
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     drawdepth: Walls
     sprite: Structures/Walls/plastitanium-diagonal.rsi
@@ -382,6 +395,7 @@
   id: WallReinforced
   name: reinforced wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/solid.rsi
   - type: Icon
@@ -457,6 +471,7 @@
   id: WallReinforcedDiagonal
   name: reinforced wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     drawdepth: Walls
     sprite: Structures/Walls/reinforced-diagonal.rsi
@@ -481,6 +496,9 @@
   id: WallMarble
   name: marble wall
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactStone
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/marble.rsi
   - type: Icon
@@ -506,6 +524,9 @@
   name: marble wall
   suffix: indestructible
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactStone
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/marble.rsi
   - type: Icon
@@ -532,6 +553,7 @@
   id: WallSilver
   name: silver wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/silver.rsi
   - type: Icon
@@ -564,6 +586,7 @@
   id: WallShuttleDiagonal
   name: shuttle wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     drawdepth: Walls
     sprite: Structures/Walls/shuttle-diagonal.rsi
@@ -615,6 +638,7 @@
   id: WallShuttle
   name: shuttle wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Damageable
     damageModifierSet: PlasteelMod
   - type: Destructible
@@ -670,6 +694,7 @@
   id: WallSolid
   name: solid wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/solid.rsi
   - type: WallReplacementMarker
@@ -704,6 +729,7 @@
   id: WallSolidDiagonal
   name: solid wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     drawdepth: Walls
     sprite: Structures/Walls/solid-diagonal.rsi
@@ -742,6 +768,8 @@
   id: WallSolidChitin
   name: exodermis wall
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactResin
   - type: Damageable
     damageModifierSet: SteelMod
   - type: Destructible
@@ -771,6 +799,8 @@
   id: WallReinforcedChitin
   name: reinforced exodermis
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactResin
   - type: Sprite
     sprite: Structures/Walls/exo.rsi
   - type: Icon
@@ -840,6 +870,7 @@
   id: WallUranium
   name: uranium wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/uranium.rsi
   - type: Icon
@@ -881,6 +912,8 @@
   name: wood wall
   description: The traditional greytide defense.
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactWood
   - type: Sprite
     sprite: Structures/Walls/wood.rsi
   - type: Icon
@@ -914,6 +947,8 @@
   name: web wall
   description: Keeps the spiders in and the greytide out.
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactResin
   - type: MeleeSound
     soundGroups:
       Brute:
@@ -949,6 +984,7 @@
   id: WallMining
   name: mining wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/mining.rsi
   - type: Icon
@@ -971,6 +1007,7 @@
   id: WallMiningDiagonal
   name: mining wall
   components:
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     drawdepth: Walls
     sprite: Structures/Walls/mining-diagonal.rsi
@@ -1042,6 +1079,9 @@
   id: WallConcrete
   name: concrete wall
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactStone
+  - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/concrete.rsi
   - type: Icon
@@ -1073,6 +1113,8 @@
     snap:
     - Wall
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactWood
   - type: MeleeSound
     soundGroups:
       Brute:

@@ -126,14 +126,15 @@ public abstract partial class SharedProjectileSystem : EntitySystem
             || component.ProjectileSpent || component is { Weapon: null, OnlyCollideWhenShot: true })
             return;
 
-        ProjectileCollide((uid, component, args.OurBody), args.OtherEntity);
+        ProjectileCollide((uid, component, args.OurBody), args.OtherEntity, surface: args.OtherFixture); // CMU14
     }
 
     public void ProjectileCollide(
         Entity<ProjectileComponent, PhysicsComponent> projectile,
         EntityUid target,
         bool predicted = false,
-        DamageImpactContext context = DamageImpactContext.None)
+        DamageImpactContext context = DamageImpactContext.None,
+        Robust.Shared.Physics.Dynamics.Fixture? surface = null) // CMU14
     {
         var (uid, component, ourBody) = projectile;
         if (projectile.Comp1.ProjectileSpent)
@@ -153,6 +154,10 @@ public abstract partial class SharedProjectileSystem : EntitySystem
             return;
         }
 
+        // CMU14: a surface bounce keeps the original shooter and skips hit processing.
+        if (TryCMURicochet(projectile, target, surface))
+            return;
+
         var beforeHit = new BeforeProjectileHitEvent(component.Damage, target, component.Shooter);
         RaiseLocalEvent(uid, ref beforeHit);
 
@@ -163,6 +168,9 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         RaiseLocalEvent(uid, ref ev);
         if (ev.Handled)
             return;
+
+        // CMU14: capture the surface before damage can destroy it.
+        var wallImpact = _net.IsServer || IsClientSide(uid) ? CMUWallImpact(projectile, target, surface) : null;
 
         // CMU14: intact dropship hulls forward hits to their grid's integrity pool without Damageable.
         if (_net.IsServer)
@@ -295,7 +303,10 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         var impactEffect = GetImpactEffect(component.ImpactEffect, target, modifiedDamage);
         if ((_net.IsServer || IsClientSide(uid)) && impactEffect != null)
         {
-            var impactEffectEv = new ImpactEffectEvent(impactEffect, GetNetCoordinates(coordinates));
+            // CMU14: preserve custom effects and blood.
+            var impactEffectEv = impactEffect == "BulletImpactEffect" && wallImpact != null
+                ? wallImpact
+                : new ImpactEffectEvent(impactEffect, GetNetCoordinates(coordinates));
             if (_net.IsServer)
                 RaiseNetworkEvent(impactEffectEv, filter);
             else
@@ -613,6 +624,8 @@ public sealed partial class ImpactEffectEvent : EntityEventArgs
         Prototype = prototype;
         Coordinates = coordinates;
     }
+
+    public byte CMURotation; // CMU14: grid-relative turns in units of 1/256.
 }
 
 /// <summary>

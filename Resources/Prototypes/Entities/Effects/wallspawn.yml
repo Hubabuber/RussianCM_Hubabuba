@@ -2,6 +2,8 @@
   id: WallSpawnAsteroid
   categories: [ HideSpawnMenu ]
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactStone
   - type: Transform
     anchored: True
   - type: InteractionOutline

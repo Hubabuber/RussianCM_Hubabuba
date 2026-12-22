@@ -392,6 +392,8 @@
     snap:
     - Wall
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactResin
   - type: Appearance
   - type: Transform
     anchored: true

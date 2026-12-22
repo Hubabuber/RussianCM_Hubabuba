@@ -44,6 +44,8 @@
   parent: CMMemorial
   id: RMCMemorialWall
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactStone
   - type: Sprite
     state: ship_memorial_wall
     offset: 0.5,0

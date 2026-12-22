@@ -5,6 +5,8 @@
   description: This section of rock seems fragile. A pickaxe could do away with it easily. Strike the earth!
   suffix: Mining, Barren
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactSand
   - type: Sprite
     sprite: CMU14/Structures/Walls/fragile_rock.rsi
   - type: Icon
@@ -47,6 +49,9 @@
   description: Your mining efforts were not in vain, you have struck gold- er, iron!
   suffix: Mining, Steel
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactStone
+  - type: CMURicochetSurface
   - type: Sprite
     sprite: CMU14/Structures/Walls/steelore.rsi
   - type: Icon

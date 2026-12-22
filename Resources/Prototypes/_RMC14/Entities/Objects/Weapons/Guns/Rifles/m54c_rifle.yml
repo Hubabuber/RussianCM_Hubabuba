@@ -665,6 +665,10 @@
   id: BulletRifle10x24mmAP
   categories: [ HideSpawnMenu ]
   components:
+  - type: CMURicochetProjectile
+    maxAngle: 30
+    chance: 0.35
+    remaining: 3
   - type: Projectile
     damage:
       types:

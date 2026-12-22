@@ -7,7 +7,8 @@
 # Standard
 - type: entity
   parent: CMBaseWall
-  id: CMWallMetal
+  id: CMUBaseConstructedWall # CMU14: shared construction, independent of surface material
+  abstract: true
   name: wall
   description: A huge chunk of metal used to separate rooms.
   components:
@@ -56,6 +57,13 @@
     range: 0.5
     burnDurationMin: 70
     burnDurationMax: 620
+
+# CMU14
+- type: entity
+  parent: CMUBaseConstructedWall
+  id: CMWallMetal
+  components:
+  - type: CMURicochetSurface # CMU14
 
 - type: entity
   parent: CMWallMetal
@@ -195,7 +203,7 @@
 # Reinforced
 - type: entity
   parent: CMBaseWall
-  id: RMCBaseWallReinforced
+  id: CMUBaseReinforcedStructure # CMU14: shared construction, independent of surface material
   name: reinforced wall
   description: A huge chunk of reinforced metal used to separate rooms.
   abstract: true
@@ -249,6 +257,14 @@
     range: 0.5
     burnDurationMin: 70
     burnDurationMax: 620
+
+# CMU14
+- type: entity
+  abstract: true
+  parent: CMUBaseReinforcedStructure
+  id: RMCBaseWallReinforced
+  components:
+  - type: CMURicochetSurface # CMU14
 
 - type: entity
   parent: RMCBaseWallReinforced
@@ -625,6 +641,8 @@
   name: rock wall
   description: A rough wall of hardened rock.
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactStone
   - type: Sprite
     sprite: _RMC14/Structures/Walls/cave.rsi
     color: "#826161"
@@ -678,6 +696,8 @@
   name: wood wall
   description: A wooden wall used to separate rooms.
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactWood
   - type: Sprite
     sprite: _RMC14/Structures/Walls/wood.rsi
   - type: Icon
@@ -714,11 +734,13 @@
 
 # Jungle
 - type: entity
-  parent: CMBaseWallInvincible
+  parent: CMUBaseMaterialWallInvincible # CMU14
   id: CMWallJungle
   name: jungle vegetation
   description: Exceptionally dense vegetation that you can't see through.
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactLeaves
   - type: Sprite
     sprite: _RMC14/Structures/Walls/jungle.rsi
   - type: Icon
@@ -781,6 +803,8 @@
   name: rock columns
   description: Exceptionally dense rock formations.
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactStone
   - type: Sprite
     sprite: _RMC14/Structures/Walls/rock_forest.rsi
     state: rock_forest
@@ -1067,8 +1091,9 @@
 # Containment
 
 - type: entity
-  parent: CMBaseWallInvincible
-  id: RMCWallContainment
+  parent: CMUBaseMaterialWallInvincible # CMU14
+  id: CMUBaseContainment # CMU14: shared construction, independent of surface material
+  abstract: true
   name: cell wall
   description : A metal wall used to separate rooms and make up the ship
   components:
@@ -1078,6 +1103,13 @@
   - type: Icon
     sprite: _RMC14/Structures/Walls/containment.rsi
     state: containment_wall_south
+
+# CMU14
+- type: entity
+  parent: CMUBaseContainment
+  id: RMCWallContainment
+  components:
+  - type: CMURicochetSurface # CMU14
 
 - type: entity
   parent: RMCWallContainment
@@ -1179,10 +1211,12 @@
     state: containment_wall_connect_s2
 
 - type: entity
-  parent: RMCWallContainment
+  parent: CMUBaseContainment # CMU14
   id: RMCWallContainmentWindow
   name: cell window
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactGlass
   - type: Sprite
     sprite: _RMC14/Structures/Windows/containment.rsi
     state: containment_window_h

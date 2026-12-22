@@ -90,6 +90,8 @@
     snap:
     - Wall
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactMetal
   - type: Transform
     anchored: true
   - type: Physics
@@ -133,7 +135,7 @@
 - type: entity
   abstract: true
   parent: RMCBaseWallInvincibleNoIcon
-  id: CMBaseWallInvincible
+  id: CMUBaseMaterialWallInvincible # CMU14: shared construction, independent of surface material
   description: A huge chunk of metal used to separate rooms.
   placement:
     mode: SnapgridCenter
@@ -143,9 +145,17 @@
   - type: Icon
     state: full
 
+# CMU14
 - type: entity
   abstract: true
-  parent: CMBaseWallInvincible
+  parent: CMUBaseMaterialWallInvincible
+  id: CMBaseWallInvincible
+  components:
+  - type: CMURicochetSurface # CMU14
+
+- type: entity
+  abstract: true
+  parent: CMUBaseMaterialWallInvincible # CMU14
   id: CMBaseWall
   description: A huge chunk of metal used to separate rooms.
   components:
@@ -199,6 +209,8 @@
   placement:
     mode: SnapgridCenter
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactResin
   - type: Damageable
     damageModifierSet: Resin
   - type: Injurable

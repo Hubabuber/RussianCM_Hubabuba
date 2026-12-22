@@ -164,6 +164,9 @@
     snap:
     - Wall
   components:
+  - type: CMUWallImpact # CMU14
+    effect: CMUImpactStone
+  - type: CMURicochetSurface # CMU14
   - type: Transform
     noRot: true
   - type: Injurable
