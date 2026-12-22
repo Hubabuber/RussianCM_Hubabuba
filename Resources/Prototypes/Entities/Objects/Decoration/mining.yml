@@ -139,8 +139,6 @@
   name: wooden support wall
   description: An old, rotten wall.
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactWood
   - type: Tag
     tags:
     - Wall
@@ -164,8 +162,6 @@
   parent: BaseWoodenSupport
   id: WoodenSupportWallBroken
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactWood
   - type: Tag
     tags:
     - Wall

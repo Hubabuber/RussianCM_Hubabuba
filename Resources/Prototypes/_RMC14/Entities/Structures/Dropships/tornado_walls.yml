@@ -4,8 +4,6 @@
   id: CMUBaseTornadoExterior # CMU14: shared construction, independent of surface material
   name: tornado wall
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactGlass
   - type: Corrodible
     isCorrodible: false
   - type: Sprite
@@ -19,8 +17,6 @@
   parent: CMUBaseTornadoExterior
   id: RMCBaseTornadoWall
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactMetal
   - type: CMURicochetSurface # CMU14
 
 # Tail -----

@@ -94,8 +94,6 @@
     snap:
     - Wall
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactMetal
   - type: Transform
     anchored: true
   - type: Physics
@@ -217,8 +215,6 @@
   placement:
     mode: SnapgridCenter
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactResin
   - type: Damageable
     damageModifierSet: Resin
   - type: Injurable

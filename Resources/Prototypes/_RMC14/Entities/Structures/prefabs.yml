@@ -8,8 +8,6 @@
   placement:
     mode: SnapgridCenter
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactFabric
   - type: Transform
     anchored: true
   - type: Physics
@@ -170,8 +168,6 @@
   name: prefabricated structure
   description: This structure is made of metal support rods and robust poly-kevlon plastics. A derivative of the stuff used in UN ballistics vests, USCMC and UPP uniforms. The loose walls roll with each gust of wind.
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactFabric
   - type: Sprite
     sprite: _RMC14/Structures/prefab_tileset.rsi
     state: fab_1

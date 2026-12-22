@@ -9,8 +9,6 @@
     snap:
     - Wall
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactMetal
   - type: Anchorable
     flags:
     - Anchorable
@@ -109,8 +107,6 @@
   id: WallBrick
   name: brick wall
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactStone
   - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/brick.rsi
@@ -177,8 +173,6 @@
   name: meat wall
   description: Sticky.
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactResin
   - type: Tag
     tags:
     - Structure
@@ -277,8 +271,6 @@
   id: WallPlasma
   name: plasma wall
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactGlass
   - type: Sprite
     sprite: Structures/Walls/plasma.rsi
   - type: Icon
@@ -496,8 +488,6 @@
   id: WallMarble
   name: marble wall
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactStone
   - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/marble.rsi
@@ -524,8 +514,6 @@
   name: marble wall
   suffix: indestructible
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactStone
   - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/marble.rsi
@@ -768,8 +756,6 @@
   id: WallSolidChitin
   name: exodermis wall
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactResin
   - type: Damageable
     damageModifierSet: SteelMod
   - type: Destructible
@@ -799,8 +785,6 @@
   id: WallReinforcedChitin
   name: reinforced exodermis
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactResin
   - type: Sprite
     sprite: Structures/Walls/exo.rsi
   - type: Icon
@@ -912,8 +896,6 @@
   name: wood wall
   description: The traditional greytide defense.
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactWood
   - type: Sprite
     sprite: Structures/Walls/wood.rsi
   - type: Icon
@@ -947,8 +929,6 @@
   name: web wall
   description: Keeps the spiders in and the greytide out.
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactResin
   - type: MeleeSound
     soundGroups:
       Brute:
@@ -1079,8 +1059,6 @@
   id: WallConcrete
   name: concrete wall
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactStone
   - type: CMURicochetSurface # CMU14
   - type: Sprite
     sprite: Structures/Walls/concrete.rsi
@@ -1113,8 +1091,6 @@
     snap:
     - Wall
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactWood
   - type: MeleeSound
     soundGroups:
       Brute:

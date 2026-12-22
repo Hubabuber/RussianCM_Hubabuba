@@ -3,11 +3,11 @@ using Content.Shared._RMC14.Armor;
 using Content.Shared._RMC14.Projectiles;
 using Content.Shared._RMC14.Random;
 using Content.Shared._RMC14.Weapons.Ranged.Prediction;
+using Content.Shared.CMU14.Particles;
 using Robust.Shared.Physics;
 using Robust.Shared.Physics.Collision.Shapes;
 using Robust.Shared.Physics.Components;
 using Robust.Shared.Physics.Dynamics;
-using Robust.Shared.Player;
 
 namespace Content.Shared.Projectiles;
 
@@ -75,10 +75,8 @@ public abstract partial class SharedProjectileSystem
             approach > localVelocity.Length() * MathF.Sin(bounce.MaxAngle * MathF.PI / 180f))
             return false;
 
-        if (_net.IsServer && CMUWallImpact(projectile, target, surface, normal) is { } fx)
-            RaiseNetworkEvent(fx, Filter.Pvs(GetCoordinates(fx.Coordinates), entityMan: EntityManager));
-
         var reflected = facing.RotateVec(Vector2.Reflect(localVelocity, normal));
+        PlayCMURicochetImpact(uid, bullet, reflected);
         _physics.SetLinearVelocity(uid, body.LinearVelocity + reflected - velocity, body: body);
         _transform.SetWorldRotationNoLerp(uid, reflected.ToWorldAngle() + bullet.Angle);
         bullet.Damage *= 0.5f;
@@ -101,6 +99,16 @@ public abstract partial class SharedProjectileSystem
         }
 
         return true;
+    }
+
+    private void PlayCMURicochetImpact(EntityUid uid, ProjectileComponent bullet, Vector2 outgoing)
+    {
+        if (!_net.IsServer || bullet.ImpactEffect?.Id != "BulletImpactEffect" || outgoing.LengthSquared() <= 0.01f)
+            return;
+
+        EntityManager.System<CMUParticleEffectSystem>().PlayImpact(
+            new CMUImpactParticles(_transform.GetMapCoordinates(uid), outgoing.ToAngle(),
+                null, null, 1f, Surface: CMUImpactSurface.Ricochet));
     }
 
     private int RicochetShotId(EntityUid uid)

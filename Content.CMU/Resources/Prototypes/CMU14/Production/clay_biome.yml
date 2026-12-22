@@ -4,8 +4,6 @@
   name: clay wall
   description: A wall of rough rock veined with soft, workable clay.
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactSand
   - type: Sprite
     sprite: Structures/Walls/stone-dirt.rsi
   - type: Icon

@@ -5,8 +5,6 @@
   name: black ice slabs
   description: Slabs on slabs of dirty black ice crusted over ancient rock formations. The permafrost fluctuates between 20in and 12in during the summer months.
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactIce
   - type: Sprite
     sprite: _RMC14/Structures/Walls/shiva_ice.rsi
   - type: Icon
@@ -50,8 +48,6 @@
   name: prefabricated structure wall
   description: This structure is made of metal support rods and robust poly-kevlon plastics. A derivative of the stuff used in UN ballistics vests, USCMC and UPP uniforms. These walls are pulled taut and have been reinforced into a more permanent structure.
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactFabric
   - type: Sprite
     sprite: _RMC14/Structures/Walls/shiva_fab.rsi
     state: shiva_fab

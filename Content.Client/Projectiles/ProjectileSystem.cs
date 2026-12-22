@@ -32,10 +32,6 @@ public sealed partial class ProjectileSystem : SharedProjectileSystem
 
         if (TryComp<SpriteComponent>(ent, out var sprite))
         {
-            // CMU14: the wall impact artwork faces left at zero rotation.
-            if (ev.CMURotation != 0)
-                _sprite.SetRotation((ent, sprite), new Robust.Shared.Maths.Angle(ev.CMURotation * Math.Tau / 256));
-
             sprite[EffectLayers.Unshaded].AutoAnimated = false;
             _sprite.LayerMapTryGet((ent, sprite), EffectLayers.Unshaded, out var layer, false);
             var state = _sprite.LayerGetRsiState((ent, sprite), layer);

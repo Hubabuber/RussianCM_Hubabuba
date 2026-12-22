@@ -136,13 +136,8 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         {
             // CMU14 Begin: cancellation alone can also mean a shield absorbed the hit.
             var outgoing = ourBody.LinearVelocity;
-            if (_net.IsServer && component.ImpactEffect?.Id == "BulletImpactEffect" &&
-                outgoing.LengthSquared() > 0.01f && outgoing != incoming)
-            {
-                EntityManager.System<Content.Shared.CMU14.Particles.CMUParticleEffectSystem>().PlayImpact(
-                    new Content.Shared.CMU14.Particles.CMUImpactParticles(_transform.GetMapCoordinates(uid),
-                        outgoing.ToAngle(), null, null, 1f, Surface: CMUImpactSurface.Ricochet));
-            }
+            if (outgoing != incoming)
+                PlayCMURicochetImpact(uid, component, outgoing);
             // CMU14 End
             SetShooter(uid, component, target);
             return;
@@ -163,9 +158,6 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         if (ev.Handled)
             return;
 
-        // CMU14: capture the surface before damage can destroy it.
-        var wallImpact = _net.IsServer || IsClientSide(uid) ? CMUWallImpact(projectile, target, surface) : null;
-
         // CMU14: intact dropship hulls forward hits to their grid's integrity pool without Damageable.
         if (_net.IsServer)
         {
@@ -181,7 +173,7 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         var coordinates = Transform(projectile).Coordinates;
         var otherName = ToPrettyString(target);
         // CMU14 Begin - a destructive hit can remove the target before its effect is sent.
-        var surface = component.ImpactEffect?.Id == "BulletImpactEffect" && (_net.IsServer || IsClientSide(uid))
+        var impactSurface = component.ImpactEffect?.Id == "BulletImpactEffect" && (_net.IsServer || IsClientSide(uid))
             ? CMUHitSurface(target)
             : CMUImpactSurface.None;
         // CMU14 End
@@ -285,7 +277,7 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         var additionalHits = new AfterProjectileHitEvent(projectile, target);
         // CMU14 Begin - batch the bullet sound and particles together, including predicted hits.
         if (component.ImpactEffect?.Id == "BulletImpactEffect")
-            additionalHits.BulletSurface = CMULivingImpact(surface, modifiedDamage);
+            additionalHits.BulletSurface = CMULivingImpact(impactSurface, modifiedDamage);
         // CMU14 End
         RaiseLocalEvent(uid, ref additionalHits);
 
@@ -311,10 +303,7 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         var impactEffect = component.ImpactEffect; // CMU14: no blood splatter sprite on hard-piercing hits, the particles cover it
         if ((_net.IsServer || IsClientSide(uid)) && impactEffect != null && additionalHits.BulletSurface == null) // CMU14: the particle batch owns bullet hits
         {
-            // CMU14: preserve custom effects and blood.
-            var impactEffectEv = impactEffect == "BulletImpactEffect" && wallImpact != null
-                ? wallImpact
-                : new ImpactEffectEvent(impactEffect, GetNetCoordinates(coordinates));
+            var impactEffectEv = new ImpactEffectEvent(impactEffect, GetNetCoordinates(coordinates));
             if (_net.IsServer)
                 RaiseNetworkEvent(impactEffectEv, filter);
             else
@@ -620,8 +609,6 @@ public sealed partial class ImpactEffectEvent : EntityEventArgs
         Prototype = prototype;
         Coordinates = coordinates;
     }
-
-    public byte CMURotation; // CMU14: grid-relative turns in units of 1/256.
 }
 
 /// <summary>

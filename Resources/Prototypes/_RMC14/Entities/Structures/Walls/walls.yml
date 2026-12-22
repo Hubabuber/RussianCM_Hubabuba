@@ -644,8 +644,6 @@
   name: rock wall
   description: A rough wall of hardened rock.
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactStone
   - type: Sprite
     sprite: _RMC14/Structures/Walls/cave.rsi
     color: "#826161"
@@ -699,8 +697,6 @@
   name: wood wall
   description: A wooden wall used to separate rooms.
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactWood
   - type: Sprite
     sprite: _RMC14/Structures/Walls/wood.rsi
   - type: Icon
@@ -742,8 +738,6 @@
   name: jungle vegetation
   description: Exceptionally dense vegetation that you can't see through.
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactLeaves
   - type: Sprite
     sprite: _RMC14/Structures/Walls/jungle.rsi
   - type: Icon
@@ -806,8 +800,6 @@
   name: rock columns
   description: Exceptionally dense rock formations.
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactStone
   - type: Sprite
     sprite: _RMC14/Structures/Walls/rock_forest.rsi
     state: rock_forest
@@ -1218,8 +1210,6 @@
   id: RMCWallContainmentWindow
   name: cell window
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactGlass
   - type: Sprite
     sprite: _RMC14/Structures/Windows/containment.rsi
     state: containment_window_h

@@ -9,8 +9,6 @@
   parent: BaseWall
   id: BaseAsteroidRock
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactStone
   - type: CMURicochetSurface # CMU14
   - type: Transform
     noRot: true
@@ -475,8 +473,6 @@
   name: rock
   suffix: planetmap
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactStone
   - type: Transform
     noRot: true
   - type: SoundOnGather
@@ -630,8 +626,6 @@
   id: WallRockSnow
   name: snowdrift
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactIce
   - type: Icon
     sprite: Structures/Walls/stone-snow.rsi
     state: full
@@ -686,8 +680,6 @@
   id: WallRockSand
   name: sandstone
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactSand
   - type: Icon
     sprite: Structures/Walls/stone-sand.rsi
     state: full

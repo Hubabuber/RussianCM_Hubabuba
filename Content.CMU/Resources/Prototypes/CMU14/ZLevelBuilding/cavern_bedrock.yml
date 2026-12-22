@@ -2,8 +2,6 @@
   parent: CMBaseWallInvincible
   id: CMUCavernBedrock
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactStone
   - type: Sprite
     sprite: _RMC14/Structures/Walls/kutjevo_rock.rsi
     state: rock

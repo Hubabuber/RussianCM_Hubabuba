@@ -8,8 +8,6 @@
   description: Solid, ancient bedrock. There's no getting through this.
   suffix: Yautja, Hunting Grounds
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactStone
   - type: Transform
     noRot: true
   - type: Sprite
@@ -29,8 +27,6 @@
   description: A heavy wall of sandstone.
   suffix: Yautja, Hunting Grounds
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactSand
   - type: Sprite
     sprite: _RMC14/Structures/Walls/stone.rsi
     state: stone

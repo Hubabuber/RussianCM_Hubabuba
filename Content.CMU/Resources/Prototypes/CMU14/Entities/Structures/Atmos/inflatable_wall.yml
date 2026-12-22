@@ -3,8 +3,6 @@
   name: '"Cork" IW-1 inflatable wall'
   description: A folded membrane that becomes a wall when you need a wall you do not have. Activate to deflate. Do not puncture.
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactFabric
   - type: Clickable
   - type: InteractionOutline
   - type: Sprite

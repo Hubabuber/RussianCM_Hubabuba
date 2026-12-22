@@ -1719,8 +1719,6 @@
   parent: CMUBaseMaterialWallInvincible # CMU14
   id: CMUYautjaStructureHunterShuttleWindowBase
   components:
-    - type: CMUWallImpact # CMU14
-      effect: CMUImpactGlass
     - type: Occluder
       enabled: false
 

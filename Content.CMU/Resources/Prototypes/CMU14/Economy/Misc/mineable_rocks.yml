@@ -8,8 +8,6 @@
     snap:
     - Wall
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactStone
   - type: Transform
     noRot: true
   - type: SoundOnGather

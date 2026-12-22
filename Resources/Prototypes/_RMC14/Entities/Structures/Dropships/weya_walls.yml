@@ -4,8 +4,6 @@
   id: CMUBaseWeyaExterior # CMU14: shared construction, independent of surface material
   name: We-Yu-LWI Runner HR-150
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactGlass
   - type: Corrodible
     isCorrodible: false
   - type: Sprite
@@ -19,8 +17,6 @@
   parent: CMUBaseWeyaExterior
   id: RMCBaseWeyaWall
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactMetal
   - type: CMURicochetSurface # CMU14
 
 # Tail

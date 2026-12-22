@@ -4,8 +4,6 @@
   name: heavy reinforced wood hull
   description: A huge chunk of ultra-reinforced wood used to separate rooms. Looks virtually indestructible.
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactWood
   - type: Sprite
     sprite: _RMC14/Structures/Walls/wood.rsi
   - type: Icon

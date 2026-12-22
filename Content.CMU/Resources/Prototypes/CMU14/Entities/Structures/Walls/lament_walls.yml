@@ -4,8 +4,6 @@
   name: rock wall
   description: A rough wall of hardened rock.
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactStone
   - type: CMURicochetSurface # CMU14
 
 - type: entity
@@ -14,8 +12,6 @@
   name: rock wall
   description: A rough wall of hardened rock.
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactStone
   - type: CMURicochetSurface # CMU14
 
 - type: entity

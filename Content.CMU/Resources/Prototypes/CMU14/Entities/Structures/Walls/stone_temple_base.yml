@@ -4,7 +4,5 @@
   parent: CMUBaseReinforcedStructure
   id: CMUBaseStoneTempleWall
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactSand
   - type: Corrodible
     minimumAcidStrength: Strong

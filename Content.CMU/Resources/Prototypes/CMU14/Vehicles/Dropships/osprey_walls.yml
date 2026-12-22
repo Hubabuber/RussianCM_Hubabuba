@@ -7,8 +7,6 @@
     snap:
     - Wall
   components:
-  - type: CMUWallImpact # CMU14
-    effect: CMUImpactMetal
   - type: Transform
     anchored: true
   - type: Physics
