@@ -4,6 +4,7 @@ using Content.IntegrationTests.Fixtures.Attributes;
 using Content.Shared._RMC14.Armor;
 using Content.Shared._RMC14.Projectiles.Penetration;
 using Content.Shared.Projectiles;
+using Content.Shared.Weapons.Ranged.Components;
 using Content.Shared.Weapons.Ranged.Systems;
 using Robust.Shared.Audio.Components;
 using Robust.Shared.GameObjects;
@@ -49,6 +50,47 @@ public sealed class CMURicochetTest : GameTest
   - type: ProjectileMaxRange
     max: 12
 ";
+
+    [Test]
+    public async Task ArmorPiercingCartridgesFireRicochetingProjectiles()
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var panel = SSpawnAtPosition("CMUTestRicochetPanel", map.GridCoords);
+            foreach (var cartridge in SProtoMan.EnumeratePrototypes<EntityPrototype>())
+            {
+                if (cartridge.Abstract || !cartridge.Components.TryGetValue("CartridgeAmmo", out var entry))
+                    continue;
+
+                var id = cartridge.ID;
+                var bulletId = ((CartridgeAmmoComponent) entry.Component).Prototype.Id;
+                if (id is "CMCartridgeRifle10x24mm" or "CMCartridge10x20mm" or "RMCCartridgeRevolverMatebaHE")
+                    Assert.That(SProtoMan.Index<EntityPrototype>(bulletId).Components.ContainsKey("CMURicochetProjectile"), Is.False, id);
+
+                if (!id.EndsWith("AP", StringComparison.Ordinal) &&
+                    !id.Contains("APFSDS", StringComparison.Ordinal) &&
+                    id is not ("RMCCartridgeRifleM5SPRHVP" or "RMCCartridgeRifleM5SPRHVHIP" or
+                        "RMCCartridgeSniperType88" or "RMCCartridgeRifle10x24mmWP" or
+                        "RuMCCartridgeHMG127x108mm" or "RuMCCartridgeHMG127x108mmTracer"))
+                    continue;
+
+                var bullet = SSpawnAtPosition(bulletId, map.GridCoords.Offset(new Vector2(0, 0.51f)));
+                var bounce = SComp<CMURicochetProjectileComponent>(bullet);
+                Assert.That(bounce.Chance, Is.EqualTo(0.35f), id);
+                Assert.That(bounce.MaxAngle, Is.EqualTo(30f), id);
+                Assert.That(bounce.Remaining, Is.EqualTo(3), id);
+                bounce.Chance = 1f;
+                Server.System<SharedGunSystem>().ShootProjectile(bullet, new Vector2(1, -0.3f), Vector2.Zero, null);
+                var body = SComp<PhysicsComponent>(bullet);
+                Server.System<SharedProjectileSystem>().ProjectileCollide(
+                    (bullet, SComp<ProjectileComponent>(bullet), body), panel, true);
+                Assert.That(body.LinearVelocity.Y, Is.Positive, id);
+                Assert.That(bounce.Remaining, Is.EqualTo(2), id);
+                SEntMan.DeleteEntity(bullet);
+            }
+        });
+    }
 
     [Test]
     public async Task SurfaceMarkerFollowsMaterialAcrossWallFamilies()

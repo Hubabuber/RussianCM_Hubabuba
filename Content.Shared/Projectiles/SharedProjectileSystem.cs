@@ -23,6 +23,7 @@ using Content.Shared.FixedPoint;
 using Content.Shared.Hands.EntitySystems;
 using Content.Shared.Interaction;
 using Content.Shared.Inventory;
+using Content.Shared.Movement.Components;
 using Content.Shared.Throwing;
 using Content.Shared.Weapons.Ranged.Systems;
 using Content.Shared.Whitelist;
@@ -127,6 +128,10 @@ public abstract partial class SharedProjectileSystem : EntitySystem
 
             return;
         }
+
+        // RuMC14: intercept before any projectile effects reach the holder.
+        if (RuMCClearsShield(uid, component, target, ourBody) || TryRuMCShield(projectile, target))
+            return;
 
         // it's here so this check is only done once before possible hit
         var attemptEv = new ProjectileReflectAttemptEvent(uid, component, false);
@@ -405,7 +410,7 @@ public abstract partial class SharedProjectileSystem : EntitySystem
         // CMU14 Begin
         // if (_timing.CurTime < component.WhenToStopIgnoringShooter
         //     && (args.OtherEntity == component.Shooter || args.OtherEntity == component.Weapon))
-        if (IsIgnoringSource(component, args.OtherEntity))
+        if (IsIgnoringSource(component, args.OtherEntity) || RuMCClearsShield(uid, component, args.OtherEntity))
         // CMU14 End
         {
             args.Cancelled = true;
@@ -567,6 +572,9 @@ public abstract partial class SharedProjectileSystem : EntitySystem
     [SubscribeLocalEvent]
     private void OnBeingShot(Entity<ProjectileComponent> entity, ref ProjectileShotEvent args)
     {
+        entity.Comp.RuMCFiredWalking = entity.Comp.Shooter is { } shooter &&
+            HasComp<RMCBulletComponent>(entity) &&
+            TryComp<InputMoverComponent>(shooter, out var mover) && !mover.Sprinting;
         entity.Comp.WhenToStopIgnoringShooter = _timing.CurTime + entity.Comp.DelayToAcknowledgeShooter;
         Dirty(entity);
     }

@@ -32,15 +32,11 @@ public abstract partial class SharedProjectileSystem
     private bool TryCMURicochet(Entity<ProjectileComponent, PhysicsComponent> projectile,
         EntityUid target, Fixture? surface)
     {
-        var (uid, bullet, body) = projectile;
+        var (uid, _, body) = projectile;
         if (!TryComp<CMURicochetProjectileComponent>(uid, out var bounce) ||
             !bounce.EligibleAtLaunch ||
-            bounce.Remaining <= 0 ||
-            !(bounce.Chance > 0f) ||
-            !HasComp<CMURicochetSurfaceComponent>(target))
-            return false;
-
-        if (bounce.Chance < 1f && !PassesRicochetRoll(uid, target, bounce))
+            !HasComp<CMURicochetSurfaceComponent>(target) ||
+            !CanRicochet(uid, target, bounce))
             return false;
 
         // A predicted hit has no fixture ID. Only accept an unambiguous solid shape.
@@ -71,11 +67,23 @@ public abstract partial class SharedProjectileSystem
             return false;
 
         var approach = -Vector2.Dot(localVelocity, normal);
-        if (!(bounce.MaxAngle is > 0 and <= 90) ||
-            approach > localVelocity.Length() * MathF.Sin(bounce.MaxAngle * MathF.PI / 180f))
+        if (approach > localVelocity.Length() * MathF.Sin(bounce.MaxAngle * MathF.PI / 180f))
             return false;
 
         var reflected = facing.RotateVec(Vector2.Reflect(localVelocity, normal));
+        return ApplyRicochet(projectile, target, bounce, velocity, reflected);
+    }
+
+    private bool CanRicochet(EntityUid uid, EntityUid target, CMURicochetProjectileComponent bounce)
+    {
+        return bounce.EligibleAtLaunch && bounce.Remaining > 0 && bounce.MaxAngle is > 0 and <= 90 &&
+            (bounce.Chance >= 1f || bounce.Chance > 0f && PassesRicochetRoll(uid, target, bounce));
+    }
+
+    private bool ApplyRicochet(Entity<ProjectileComponent, PhysicsComponent> projectile, EntityUid target,
+        CMURicochetProjectileComponent bounce, Vector2 velocity, Vector2 reflected)
+    {
+        var (uid, bullet, body) = projectile;
         PlayCMURicochetImpact(uid, bullet, reflected);
         _physics.SetLinearVelocity(uid, body.LinearVelocity + reflected - velocity, body: body);
         _transform.SetWorldRotationNoLerp(uid, reflected.ToWorldAngle() + bullet.Angle);
