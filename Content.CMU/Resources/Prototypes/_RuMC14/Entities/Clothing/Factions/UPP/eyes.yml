@@ -33,12 +33,17 @@
     restorePreviousState: true
 
 - type: entity
-  # Keep the scout sight's controls and visual states without RuMCBatteryDrainSight.
-  parent: [ ClothingEyesBase, ShowMedicalIcons ]
+  parent: [ ClothingEyesBase, ShowMedicalIcons, RuMCBatteryDrainSight ]
   id: RuMCUPPNightVisionBlue
   name: Type 9S specialist night vision goggles
-  description: UPP specialist optics with a blue image and red outlines around visible living creatures, including allies. No recharging required.
+  description: UPP specialist optics with a blue image and red outlines around visible living creatures, including allies. Runs for five minutes on a full charge.
   components:
+  - type: Battery
+    maxCharge: 20000
+    startingCharge: 20000
+  - type: PowerCellDraw
+    enabled: false
+    drawRate: 66.66667
   - type: Item
     storedRotation: 0
   - type: Sprite

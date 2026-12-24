@@ -26,34 +26,35 @@ public sealed class RuMCUPPNightVisionTest : GameTest
     private static readonly ProtoId<ShaderPrototype> CircularShaderId = "RuMCCircularNightVision";
     private static readonly ProtoId<ShaderPrototype> MeterId = "RuMCNightVisionMeter";
 
-    [Test]
-    public async Task RedGogglesRunFiveMinutesAndRechargeLikeVisor()
+    [TestCase("RuMCUPPNightVisionRed")]
+    [TestCase("RuMCUPPNightVisionBlue")]
+    public async Task GogglesRunFiveMinutesAndRechargeLikeVisor(string id)
     {
         var map = await Pair.CreateTestMap();
-        EntityUid red = default, visorCell = default;
+        EntityUid goggles = default, visorCell = default;
         await Server.WaitAssertion(() =>
         {
             var user = SSpawnAtPosition("CMMobHuman", map.GridCoords);
-            red = SSpawnAtPosition("RuMCUPPNightVisionRed", map.GridCoords);
+            goggles = SSpawnAtPosition(id, map.GridCoords);
             var visor = SSpawnAtPosition("RMCVisorNightVision", map.GridCoords);
             var cells = Server.System<PowerCellSystem>();
             Assert.That(cells.TryGetBatteryFromSlot(visor, out var cell));
-            var battery = SComp<BatteryComponent>(red);
+            var battery = SComp<BatteryComponent>(goggles);
             Assert.That(battery.MaxCharge, Is.EqualTo(cell!.Value.Comp.MaxCharge));
             var power = Server.System<SharedBatterySystem>();
-            Assert.That(power.GetCharge(red), Is.EqualTo(battery.MaxCharge));
+            Assert.That(power.GetCharge(goggles), Is.EqualTo(battery.MaxCharge));
             var inventory = Server.System<InventorySystem>();
-            Assert.That(inventory.TryEquip(user, red, "eyes", true, true));
-            Server.System<SharedNightVisionSystem>().EnableNightVisionItem((red, SComp<NightVisionItemComponent>(red)), user);
+            Assert.That(inventory.TryEquip(user, goggles, "eyes", true, true));
+            Server.System<SharedNightVisionSystem>().EnableNightVisionItem((goggles, SComp<NightVisionItemComponent>(goggles)), user);
             Assert.That(battery.MaxCharge / -battery.ChargeRate, Is.EqualTo(300f).Within(0.01f));
             Assert.That(inventory.TryUnequip(user, "eyes", true, true));
             Assert.That(battery.ChargeRate, Is.Zero);
 
-            power.SetCharge(red, 0);
+            power.SetCharge(goggles, 0);
             visorCell = cell.Value.Owner;
             power.SetCharge(visorCell, 0);
             var slots = Server.System<ItemSlotsSystem>();
-            foreach (var item in new[] { red, visor })
+            foreach (var item in new[] { goggles, visor })
             {
                 var charger = SSpawnAtPosition("RMCRecharger", map.GridCoords);
                 Assert.That(slots.TryInsert(charger, "charger_slot", item, null));
@@ -64,13 +65,13 @@ public sealed class RuMCUPPNightVisionTest : GameTest
         await Pair.RunSeconds(1f);
         await Server.WaitAssertion(() =>
         {
-            var battery = SComp<BatteryComponent>(red);
+            var battery = SComp<BatteryComponent>(goggles);
             var reference = SComp<BatteryComponent>(visorCell);
             var power = Server.System<SharedBatterySystem>();
             Assert.That(reference.ChargeRate, Is.Positive, "Reference visor is not charging.");
             Assert.That(battery.ChargeRate, Is.EqualTo(reference.ChargeRate));
-            Assert.That(power.GetCharge(red), Is.Positive);
-            Assert.That(power.GetCharge(red), Is.EqualTo(power.GetCharge(visorCell)).Within(1f));
+            Assert.That(power.GetCharge(goggles), Is.Positive);
+            Assert.That(power.GetCharge(goggles), Is.EqualTo(power.GetCharge(visorCell)).Within(1f));
             Assert.That(battery.MaxCharge / battery.ChargeRate, Is.EqualTo(20f).Within(0.01f));
         });
     }
@@ -105,9 +106,9 @@ public sealed class RuMCUPPNightVisionTest : GameTest
             if (mode == CMUNightVisionOptics.LifeOutline)
             {
                 Assert.That(vision.Tint!.Value.B, Is.GreaterThan(vision.Tint.Value.R));
-                Assert.That(SEntMan.HasComponent<BatteryComponent>(goggles), Is.False);
-                Assert.That(SEntMan.HasComponent<PowerCellDrawComponent>(goggles), Is.False);
-                Assert.That(SEntMan.HasComponent<RuMCBatteryDrainComponent>(goggles), Is.False);
+                Assert.That(SEntMan.HasComponent<BatteryComponent>(goggles), Is.True);
+                Assert.That(SEntMan.HasComponent<PowerCellDrawComponent>(goggles), Is.True);
+                Assert.That(SEntMan.HasComponent<RuMCBatteryDrainComponent>(goggles), Is.True);
                 Assert.That(SEntMan.HasComponent<PowerCellSlotComponent>(goggles), Is.False);
             }
             system.DisableNightVisionItem((goggles, item), user);

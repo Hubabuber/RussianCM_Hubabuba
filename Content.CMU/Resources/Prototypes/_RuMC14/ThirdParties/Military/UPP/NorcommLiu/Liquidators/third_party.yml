@@ -10,6 +10,8 @@
 
 - type: thirdParty
   id: Liquidators
+  joinSound:
+    path: /Audio/_RuMC14/Music/UPP/liquidators.ogg
   announceAsSurvivors: true
   partyspawn: LiquidatorSpawn
   whitelistedGamemodes:

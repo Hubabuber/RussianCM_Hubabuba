@@ -13,6 +13,8 @@
 
 - type: thirdParty
   id: CHTORM_PMC_BEAR #ШТУРМ
+  joinSound:
+    path: /Audio/_RuMC14/Music/UPP/chtorm_pmc_bear.ogg
   displayName: BEAR CHTORM
   announceAsSurvivors: true
   partyspawn: BEARSpawn
@@ -43,6 +45,8 @@
 
 - type: thirdParty
   id:  GROZA_PMC_BEAR #ОБОРОНА
+  joinSound:
+    path: /Audio/_RuMC14/Music/UPP/groza_pmc_bear.ogg
   displayName: BEAR GROZA
   announceAsSurvivors: true
   partyspawn: BEARSpawnAlt
@@ -73,6 +77,8 @@
 
 - type: thirdParty
   id: SKALA_PMC_BEAR #СОПРОВОЖДЕНИЕ
+  joinSound:
+    path: /Audio/_RuMC14/Music/UPP/skala_pmc_bear.ogg
   displayName: BEAR SKALA
   announceAsSurvivors: true
   partyspawn: BEARSpawnAlt2
