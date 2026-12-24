@@ -1,6 +1,8 @@
 using System.Numerics;
 using Content.IntegrationTests.Fixtures;
 using Content.Server.Shuttles.Components;
+using Content.Server._RMC14.Dropship;
+using Content.Shared.Doors.Components;
 using Content.Shared._RMC14.CrashLand;
 using Content.Shared._RMC14.Dropship;
 using Content.Shared._RMC14.Rules;
@@ -21,12 +23,11 @@ public sealed class RuMCVDVParachuteTest : GameTest
 {
     private const RuMCVDVParachuteUi Key = RuMCVDVParachuteUi.Key;
 
-    private void Send(EntityUid pack, EntityUid actor, Vector2i target, bool jump) =>
-        SEntMan.EventBus.RaiseLocalEvent(pack, new RuMCVDVParachuteMessage(target, jump) { Actor = actor, UiKey = Key });
+    private void Send(EntityUid pack, EntityUid actor, Vector2i target) =>
+        SEntMan.EventBus.RaiseLocalEvent(pack, new RuMCVDVParachuteMessage(target) { Actor = actor, UiKey = Key });
 
-    [TestCase(true)]
-    [TestCase(false)]
-    public async Task JumpWithoutFlare(bool exitThroughDoor)
+    [Test]
+    public async Task SaveOnlyOnDeckAndDropOnExitWithoutFlare()
     {
         var ship = await Pair.CreateTestMap();
         var ground = await Pair.CreateTestMap();
@@ -64,34 +65,32 @@ public sealed class RuMCVDVParachuteTest : GameTest
             Assert.That(ui.HasUi(pack, StorageComponent.StorageUiKey.Key), Is.True);
             Assert.That(SEntMan.HasComponent<ParaDroppableComponent>(user), Is.True);
             var guidance = SComp<RuMCVDVParachuteComponent>(pack);
-            Send(pack, user, target, false);
+            Send(pack, user, target);
             Assert.That(guidance.Target, Is.EqualTo(target));
-            Send(pack, user, new Vector2i(int.MaxValue, 0), false);
+            Send(pack, user, new Vector2i(int.MaxValue, 0));
             Assert.That(guidance.Target, Is.EqualTo(target));
             SEntMan.EnsureComponent<DropshipComponent>(ship.Grid);
             SEntMan.RemoveComponent<ShuttleComponent>(ship.Grid);
             var ftl = SEntMan.EnsureComponent<FTLComponent>(ship.Grid);
             ftl.State = FTLState.Travelling;
-            Send(pack, user, target, true);
+            Send(pack, user, target);
             Assert.That(SEntMan.HasComponent<SkyFallingComponent>(user), Is.False);
             SEntMan.EnsureComponent<DropshipInFlyByComponent>(ship.Grid);
             ftl.State = FTLState.Starting;
-            Send(pack, user, target, true);
+            Send(pack, user, target);
             Assert.That(SEntMan.HasComponent<SkyFallingComponent>(user), Is.False);
             ftl.State = FTLState.Travelling;
-            if (exitThroughDoor)
-            {
-                var exit = new AttemptCrashLandEvent(user);
-                SEntMan.EventBus.RaiseLocalEvent(ship.Grid.Owner, ref exit);
-                Assert.That(exit.Cancelled, Is.True);
-            }
-            else
-                Send(pack, user, target, true);
+            Send(pack, user, target);
+            Assert.That(SEntMan.HasComponent<SkyFallingComponent>(user), Is.False);
+            Assert.That(SComp<TransformComponent>(user).GridUid, Is.EqualTo(ship.Grid.Owner));
+            // Stepping beyond the last tile reparents the jumper from the ship to its transit map.
+            SEntMan.EnsureComponent<FTLMapComponent>(ship.MapUid);
+            Server.System<SharedTransformSystem>().SetCoordinates(user, new EntityCoordinates(ship.MapUid, 5f, 0.5f));
 
             Assert.That(SEntMan.HasComponent<SkyFallingComponent>(user), Is.True, "jump started");
             var landing = SComp<SkyFallingComponent>(user).TargetCoordinates!.Value;
             Assert.That(Server.System<SharedTransformSystem>().ToMapCoordinates(landing), Is.EqualTo(safe));
-            Send(pack, user, offset, true);
+            Send(pack, user, offset);
             Assert.That(SComp<SkyFallingComponent>(user).TargetCoordinates, Is.EqualTo(landing));
             SEntMan.RemoveComponent<FTLComponent>(ship.Grid);
         });
@@ -100,6 +99,67 @@ public sealed class RuMCVDVParachuteTest : GameTest
         {
             Assert.That(SComp<TransformComponent>(user).MapID, Is.EqualTo(ground.MapId));
             Assert.That(SEntMan.HasComponent<ParaDroppingComponent>(user), Is.False);
+        });
+    }
+
+    [TestCase("RMCSPPDoorAft")]
+    [TestCase("RMCSPPDoorPort")]
+    public async Task FlyByExitsAreControlledOnlyInTransit(string doorId)
+    {
+        var ship = await Pair.CreateTestMap();
+        var grid = ship.Grid.Owner;
+        EntityUid console = default, door = default, actor = default;
+        DoorState State() => SComp<DoorComponent>(door).State;
+        void Command(bool open) => SEntMan.EventBus.RaiseLocalEvent(console,
+            new DropshipFlyByExitsMsg(open) { Actor = actor, UiKey = DropshipNavigationUiKey.Key });
+
+        await Server.WaitAssertion(() =>
+        {
+            SEntMan.EnsureComponent<DropshipComponent>(grid);
+            SEntMan.RemoveComponent<ShuttleComponent>(grid);
+            var maps = Server.System<SharedMapSystem>();
+            maps.SetTile(ship.Grid, new Vector2i(1, 0), ship.Tile.Tile);
+            console = SEntMan.SpawnAttachedTo("CMComputerDropshipNavigationERTThirdParty", ship.GridCoords);
+            door = SEntMan.SpawnAttachedTo(doorId, new EntityCoordinates(grid, 1.5f, 0.5f));
+            actor = SSpawnAtPosition("CMMobHuman", ship.GridCoords);
+            var ftl = SEntMan.EnsureComponent<FTLComponent>(grid);
+
+            ftl.State = FTLState.Travelling;
+            Command(true);
+            Assert.That(State(), Is.EqualTo(DoorState.Closed), "ordinary flight");
+            SEntMan.EnsureComponent<DropshipInFlyByComponent>(grid);
+            ftl.State = FTLState.Starting;
+            Command(true);
+            Assert.That(State(), Is.EqualTo(DoorState.Closed), "takeoff");
+            ftl.State = FTLState.Travelling;
+            Command(true);
+            Assert.That(State(), Is.AnyOf(DoorState.Opening, DoorState.Open));
+            Assert.That(SComp<DoorBoltComponent>(door).BoltsDown, Is.True);
+        });
+        await Pair.RunSeconds(1.5f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(State(), Is.EqualTo(DoorState.Open));
+            Command(false);
+            Assert.That(State(), Is.AnyOf(DoorState.Closing, DoorState.Closed));
+            Assert.That(SComp<DoorBoltComponent>(door).BoltsDown, Is.True);
+        });
+        await Pair.RunSeconds(1.5f);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(State(), Is.EqualTo(DoorState.Closed));
+            Command(true);
+            Assert.That(State(), Is.AnyOf(DoorState.Opening, DoorState.Open));
+            SComp<FTLComponent>(grid).State = FTLState.Arriving;
+            Server.System<DropshipSystem>().RaiseUpdate(grid);
+            Assert.That(State(), Is.AnyOf(DoorState.Closing, DoorState.Closed));
+        });
+        await Pair.RunSeconds(1.5f);
+        await Server.WaitAssertion(() =>
+        {
+            Command(true);
+            Assert.That(State(), Is.AnyOf(DoorState.Closing, DoorState.Closed));
+            SEntMan.RemoveComponent<FTLComponent>(grid);
         });
     }
 
@@ -117,7 +177,7 @@ public sealed class RuMCVDVParachuteTest : GameTest
             netPack = SEntMan.GetNetEntity(pack);
             Assert.That(Server.System<InventorySystem>().TryEquip(user, pack, "back", true, true), Is.True);
             Assert.That(Server.System<SharedUserInterfaceSystem>().TryOpenUi(pack, Key, user), Is.True);
-            Send(pack, user, target, false);
+            Send(pack, user, target);
         });
         await Pair.RunUntilSynced();
         await Client.WaitAssertion(() =>
@@ -129,7 +189,7 @@ public sealed class RuMCVDVParachuteTest : GameTest
     }
 
     [Test]
-    public async Task RejectUnwornOrUnreachableDrop()
+    public async Task OnlyWearerCanSaveAndInvalidLandingDoesNotLaunch()
     {
         var ship = await Pair.CreateTestMap();
         var ground = await Pair.CreateTestMap();
@@ -140,15 +200,15 @@ public sealed class RuMCVDVParachuteTest : GameTest
             var other = SSpawnAtPosition("CMMobHuman", ship.GridCoords);
             var pack = SSpawnAtPosition("RuMCVDVParachute", ship.GridCoords);
             var guidance = SComp<RuMCVDVParachuteComponent>(pack);
-            Send(pack, user, Vector2i.One, false);
+            Send(pack, user, Vector2i.One);
             Assert.That(guidance.Target, Is.Null);
             Assert.That(Server.System<InventorySystem>().TryEquip(user, pack, "back", true, true), Is.True);
-            Send(pack, other, Vector2i.One, false);
+            Send(pack, other, Vector2i.One);
             Assert.That(guidance.Target, Is.Null);
             SEntMan.EnsureComponent<DropshipComponent>(ship.Grid);
             SEntMan.EnsureComponent<DropshipInFlyByComponent>(ship.Grid);
             SEntMan.EnsureComponent<FTLComponent>(ship.Grid).State = FTLState.Travelling;
-            Send(pack, user, new Vector2i(9999, -9999), true);
+            Send(pack, user, new Vector2i(9999, -9999));
             Assert.That(SEntMan.HasComponent<SkyFallingComponent>(user), Is.False);
             Assert.That(SComp<TransformComponent>(user).GridUid, Is.EqualTo(ship.Grid.Owner));
             SEntMan.RemoveComponent<FTLComponent>(ship.Grid);

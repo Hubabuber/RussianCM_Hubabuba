@@ -35,6 +35,9 @@
     sprite: CMU14/Clothing/UPP/helmets/altyn.rsi
   - type: ItemToggle
     activated: true
+  - type: RuMCVisorArmor
+    bullet: 10
+    melee: 5
   - type: ToggleClothing
     action: AU14ActionToggleAltynVisor
   - type: ParasiteResistance
@@ -110,6 +113,9 @@
     sprite: CMU14/Clothing/UPP/helmets/blackaltyn.rsi
   - type: ItemToggle
     activated: true
+  - type: RuMCVisorArmor
+    bullet: 10
+    melee: 5
   - type: ToggleClothing
     action: AU14ActionToggleAltynVisor
   - type: ParasiteResistance

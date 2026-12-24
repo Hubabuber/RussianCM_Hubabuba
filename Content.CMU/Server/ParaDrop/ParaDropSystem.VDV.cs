@@ -2,7 +2,6 @@ using System.Numerics;
 using Content.Shared._RMC14.CrashLand;
 using Content.Shared._RMC14.Dropship;
 using Content.Shared._RMC14.Rules;
-using Content.Shared.Buckle.Components;
 using Content.Shared.CMU14.ParaDrop;
 using Content.Shared.Inventory;
 using Content.Shared.Inventory.Events;
@@ -14,7 +13,6 @@ using Content.Shared.Verbs;
 using Robust.Shared.Map;
 using Robust.Shared.Map.Components;
 using Robust.Shared.Random;
-using Robust.Shared.Timing;
 
 namespace Content.Server._RMC14.ParaDrop;
 
@@ -27,7 +25,6 @@ public sealed partial class ParaDropSystem
     [Dependency] private SharedMapSystem _maps = default!;
     [Dependency] private IRobustRandom _rng = default!;
     [Dependency] private SharedPopupSystem _feedback = default!;
-    [Dependency] private IGameTiming _clock = default!;
 
     private const RuMCVDVParachuteUi Key = RuMCVDVParachuteUi.Key;
 
@@ -74,39 +71,9 @@ public sealed partial class ParaDropSystem
         if (args.Target.X is < -limit or > limit || args.Target.Y is < -limit or > limit)
             return;
 
-        if (!args.Jump)
-        {
-            pack.Comp.Target = args.Target;
-            Dirty(pack);
-            _feedback.PopupEntity(Loc.GetString("rumc-vdv-drop-saved", ("x", args.Target.X), ("y", args.Target.Y)), user, user);
-            return;
-        }
-
-        if (!_dropship.TryGetGridDropship(user, out var ship) || !InFlyBy(ship))
-        {
-            _feedback.PopupEntity(Loc.GetString("rumc-vdv-drop-flight"), user, user);
-            return;
-        }
-
-        if (!Blocker.CanMove(user) || Transform(user).ParentUid != Transform(user).GridUid ||
-            TryComp<BuckleComponent>(user, out var buckle) && buckle.Buckled)
-        {
-            _feedback.PopupEntity(Loc.GetString("rumc-vdv-drop-stand"), user, user);
-            return;
-        }
-
-        if (_clock.CurTime < pack.Comp.NextAttempt)
-            return;
-        pack.Comp.NextAttempt = _clock.CurTime + TimeSpan.FromSeconds(1);
-        if (!Launch(user, args.Target, pack.Comp.Scatter))
-        {
-            _feedback.PopupEntity(Loc.GetString("rumc-vdv-drop-blocked"), user, user);
-            return;
-        }
-
         pack.Comp.Target = args.Target;
         Dirty(pack);
-        _ui.CloseUi(pack.Owner, Key, user);
+        _feedback.PopupEntity(Loc.GetString("rumc-vdv-drop-saved", ("x", args.Target.X), ("y", args.Target.Y)), user, user);
     }
 
     private bool InFlyBy(EntityUid ship) =>

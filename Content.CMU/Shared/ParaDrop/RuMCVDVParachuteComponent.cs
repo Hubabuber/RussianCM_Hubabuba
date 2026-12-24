@@ -12,7 +12,6 @@ public sealed partial class RuMCVDVParachuteComponent : Component
     [AutoNetworkedField]
     public Vector2i? Target;
 
-    public TimeSpan NextAttempt;
     public const int Limit = 100000;
 }
 
@@ -23,8 +22,7 @@ public enum RuMCVDVParachuteUi : byte
 }
 
 [Serializable, NetSerializable]
-public sealed class RuMCVDVParachuteMessage(Vector2i target, bool jump) : BoundUserInterfaceMessage
+public sealed class RuMCVDVParachuteMessage(Vector2i target) : BoundUserInterfaceMessage
 {
     public readonly Vector2i Target = target;
-    public readonly bool Jump = jump;
 }

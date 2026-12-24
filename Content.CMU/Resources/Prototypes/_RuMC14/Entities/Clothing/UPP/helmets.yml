@@ -10,8 +10,11 @@
     sprite: _RuMC14/Clothing/UPP/helmet/Maska_s.rsi
   - type: ItemToggle
     activated: true
+  - type: RuMCVisorArmor
+    bullet: 10
+    melee: 5
   - type: ToggleClothing
-    action: RMCActionToggleWeldingGoggles
+    action: AU14ActionToggleAltynVisor
   - type: ComponentToggler
     components:
     - type: EyeProtection
@@ -58,8 +61,11 @@
     sprite: _RuMC14/Clothing/UPP/helmet/Altyn_s.rsi
   - type: ItemToggle
     activated: true
+  - type: RuMCVisorArmor
+    bullet: 10
+    melee: 5
   - type: ToggleClothing
-    action: RMCActionToggleWeldingGoggles
+    action: AU14ActionToggleAltynVisor
   - type: ComponentToggler
     components:
     - type: EyeProtection

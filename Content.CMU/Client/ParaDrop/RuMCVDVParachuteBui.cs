@@ -20,7 +20,7 @@ public sealed class RuMCVDVParachuteBui(EntityUid owner, Enum uiKey) : BoundUser
             window.YField.Text = target.Y.ToString(CultureInfo.InvariantCulture);
         }
 
-        window.Submit += (point, jump) => SendMessage(new RuMCVDVParachuteMessage(point, jump));
+        window.Submit += point => SendMessage(new RuMCVDVParachuteMessage(point));
     }
 }
 
@@ -28,7 +28,7 @@ public sealed class RuMCVDVParachuteWindow : DefaultWindow
 {
     public readonly LineEdit XField = new() { HorizontalExpand = true };
     public readonly LineEdit YField = new() { HorizontalExpand = true };
-    public event Action<Vector2i, bool>? Submit;
+    public event Action<Vector2i>? Submit;
 
     public RuMCVDVParachuteWindow()
     {
@@ -43,18 +43,11 @@ public sealed class RuMCVDVParachuteWindow : DefaultWindow
         row.AddChild(XField);
         row.AddChild(new Label { Text = "Y" });
         row.AddChild(YField);
-        var buttons = new BoxContainer { SeparationOverride = 8 };
-        root.AddChild(buttons);
         var save = new Button { Text = Loc.GetString("rumc-vdv-drop-save"), HorizontalExpand = true };
-        var jump = new Button { Text = Loc.GetString("rumc-vdv-drop-jump"), HorizontalExpand = true };
-        buttons.AddChild(save);
-        buttons.AddChild(jump);
+        root.AddChild(save);
         var error = new Label { Text = Loc.GetString("rumc-vdv-drop-invalid"), Visible = false };
         root.AddChild(error);
-        save.OnPressed += _ => Send(false);
-        jump.OnPressed += _ => Send(true);
-
-        void Send(bool now)
+        save.OnPressed += _ =>
         {
             if (!Read(XField, out var x) || !Read(YField, out var y))
             {
@@ -62,8 +55,8 @@ public sealed class RuMCVDVParachuteWindow : DefaultWindow
                 return;
             }
             error.Visible = false;
-            Submit?.Invoke(new Vector2i(x, y), now);
-        }
+            Submit?.Invoke(new Vector2i(x, y));
+        };
     }
 
     private static bool Read(LineEdit field, out int value) =>
