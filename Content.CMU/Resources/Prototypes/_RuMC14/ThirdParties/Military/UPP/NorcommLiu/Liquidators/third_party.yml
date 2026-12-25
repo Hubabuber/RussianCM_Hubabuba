@@ -13,6 +13,7 @@
   joinSound:
     path: /Audio/_RuMC14/Music/UPP/liquidators.ogg
   announceAsSurvivors: true
+  allowSavedCharacters: true
   partyspawn: LiquidatorSpawn
   whitelistedGamemodes:
     - insurgency

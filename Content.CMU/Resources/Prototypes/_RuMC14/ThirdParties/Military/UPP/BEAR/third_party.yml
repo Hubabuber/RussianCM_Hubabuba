@@ -18,6 +18,7 @@
     path: /Audio/_RuMC14/Music/UPP/chtorm_pmc_bear.ogg
   displayName: BEAR CHTORM
   announceAsSurvivors: true
+  allowSavedCharacters: true
   partyspawn: BEARSpawn
   whitelistedGamemodes:
     - insurgency
@@ -51,6 +52,7 @@
     path: /Audio/_RuMC14/Music/UPP/groza_pmc_bear.ogg
   displayName: BEAR GROZA
   announceAsSurvivors: true
+  allowSavedCharacters: true
   partyspawn: BEARSpawnAlt
   whitelistedGamemodes:
     - insurgency
@@ -84,6 +86,7 @@
     path: /Audio/_RuMC14/Music/UPP/skala_pmc_bear.ogg
   displayName: BEAR SKALA
   announceAsSurvivors: true
+  allowSavedCharacters: true
   partyspawn: BEARSpawnAlt2
   whitelistedGamemodes:
     - insurgency

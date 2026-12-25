@@ -123,6 +123,7 @@ public sealed partial class ThirdPartySystem : EntitySystem
 
     private void OnRoundRestart(RoundRestartCleanupEvent ev)
     {
+        _blackoutUntil = default;
         _spawningActive = false;
         _thirdPartyList = null;
         _currentThreat = null;
@@ -239,6 +240,10 @@ public sealed partial class ThirdPartySystem : EntitySystem
         string? summoningFaction = null, RuMCReinforcementCall? call = null, // RuMC edit
         ThirdPartyCaller? caller = null)
     {
+        if (!roundStart && party.ID == "UNISCTeamParty" && IsColonyFall &&
+            _prototypeManager.TryIndex<PartySpawnPrototype>("CMUColonyFallUNISCSpawn", out var team))
+            spawnProto = team;
+
         if (caller is { } calledBy)
             LogThirdPartyCall(party, calledBy);
 
