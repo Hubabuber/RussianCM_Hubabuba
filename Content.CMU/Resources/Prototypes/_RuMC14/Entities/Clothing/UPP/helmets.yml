@@ -2,7 +2,7 @@
   parent:  RMCMarineHelmetBase
   id: RuMCUPPNavalInfantryHeavyHelmet
   name: Maska-S
-  description: The helmet for the UPP. It's called a heavy helmet, but the only difference is that the mask feels like it's made of cardboard, so there's not much difference between this and the regular version. (Head, eyes)
+  description: A heavy UPP assault helmet. Lowering its steel visor narrows your view and adds protection against bullets and melee attacks.
   components:
   - type: Sprite
     sprite: _RuMC14/Clothing/UPP/helmet/Maska_s.rsi
@@ -32,13 +32,6 @@
     - RMCHelmetWelding
   - type: Item
     storedRotation: 0
-  - type: HelmetAccessory
-    rsi:
-      sprite: _RuMC14/Clothing/UPP/helmet/Maska_s.rsi
-      state: helmet
-    toggledRsi:
-      sprite: _RuMC14/Clothing/UPP/helmet/Maska_s.rsi
-      state: helmet-down
   - type: CMArmor
     melee: 35
     bullet: 40
@@ -82,13 +75,6 @@
     - RMCHelmetWelding
   - type: Item
     storedRotation: 0
-  - type: HelmetAccessory
-    rsi:
-      sprite: _RuMC14/Clothing/UPP/helmet/Altyn_s.rsi
-      state: helmet
-    toggledRsi:
-      sprite: _RuMC14/Clothing/UPP/helmet/Altyn_s.rsi
-      state: helmet-down
   - type: CMArmor
     melee: 30
     bullet: 35
@@ -104,6 +90,9 @@
   id: RuMCUPPHeavyHelmet
   name: 6B83 heavy helmet
   description: EVA-capable enclosed helmet of the UPP's Naval Infantry. Despite offering a higher armor rating, this helmet's cumbersome design kept it from retaining a larger role in the equipment of the Naval Infantry, and instead is largely reserved for heavy weapons operators and other specialist roles. Usually carried alongside with 6B99-2 heavy assault armor.
+  components:
+  - type: RuMCHeadgearKnockoff
+    canBeKnockedOff: false
 
 - type: entity
   parent: RMCMarineHelmetBase

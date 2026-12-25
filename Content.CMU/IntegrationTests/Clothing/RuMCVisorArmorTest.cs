@@ -10,6 +10,7 @@ using Content.Shared.Damage.Systems;
 using Content.Shared.Inventory;
 using Content.Shared.Item.ItemToggle;
 using Content.Shared.Storage;
+using Content.Shared.Storage.EntitySystems;
 using Robust.Shared.GameObjects;
 
 namespace Content.IntegrationTests.CMU14.Clothing;
@@ -69,6 +70,24 @@ public sealed class RuMCVisorArmorTest : GameTest
 
             Assert.That(inv.TryUnequip(wearer, "head", true, true), Is.True);
             Assert.That(Read(wearer).Bullet, Is.EqualTo(bare.Bullet));
+        });
+    }
+
+    [TestCase("AU14Altyn")]
+    [TestCase("AU14AltynCustom")]
+    [TestCase("RuMCUPPNavalInfantryHeavyHelmet")]
+    [TestCase("RuMCUPPNavalInfantryHeavyHelmet2")]
+    public async Task BuiltInVisorDoesNotMakeHelmetAnAccessory(string id)
+    {
+        var map = await Pair.CreateTestMap();
+        await Server.WaitAssertion(() =>
+        {
+            var storage = Server.System<SharedStorageSystem>();
+            var holder = SSpawnAtPosition("RMCArmorHelmetM10CMB", map.GridCoords);
+            var helmet = SSpawnAtPosition(id, map.GridCoords);
+            var visor = SSpawnAtPosition("RMCVisorSWAT", map.GridCoords);
+            Assert.That(storage.CanInsert(holder, helmet, out _), Is.False);
+            Assert.That(storage.CanInsert(holder, visor, out _), Is.True);
         });
     }
 

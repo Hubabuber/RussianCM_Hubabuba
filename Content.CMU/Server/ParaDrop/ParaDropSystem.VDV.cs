@@ -89,10 +89,10 @@ public sealed partial class ParaDropSystem
         // regular parachute if the saved solution is absent or no longer viable.
         return InFlyBy(ship) && _inventory.TryGetSlotEntity(user, "back", out var item) &&
             TryComp<RuMCVDVParachuteComponent>(item, out var pack) && pack.Target is { } target &&
-            Launch(user, target, pack.Scatter);
+            Launch(user, ship, target, pack.Scatter);
     }
 
-    private bool Launch(EntityUid user, Vector2i target, int scatter)
+    private bool Launch(EntityUid user, EntityUid ship, Vector2i target, int scatter)
     {
         if (Busy(user) || !HasComp<ParaDroppableComponent>(user) ||
             !_planet.TryPlanetToCoordinates(target, out var point))
@@ -100,6 +100,14 @@ public sealed partial class ParaDropSystem
 
         // Sample without replacement. Only check roofs and collisions until the first safe tile.
         var radius = Math.Clamp(scatter, 0, 32);
+        var zones = EnemyZones(user, point, radius + 1);
+        if (Protected(zones, point.Position))
+        {
+            DenyJump(user, ship);
+            return true; // Exit handled. Never fall through to a flare or a random drop.
+        }
+
+        var excluded = false;
         var bounds = Box2.CenteredAround(point.Position, new Vector2(2 * radius + 2));
         // A river or a hole can split the terrain into several grids. Always measure in map space.
         var grids = new List<Entity<MapGridComponent>>();
@@ -115,7 +123,12 @@ public sealed partial class ParaDropSystem
                 var center = _maps.GridTileToWorldPos(grid, grid.Comp, tile.GridIndices);
                 if (radius == 0 ? tile.GridIndices == _maps.CoordinatesToTile(grid, grid.Comp, point) :
                     Vector2.DistanceSquared(center, point.Position) <= radius * radius)
-                    candidates.Add((grid, tile));
+                {
+                    if (Protected(zones, center))
+                        excluded = true;
+                    else
+                        candidates.Add((grid, tile));
+                }
             }
         }
 
@@ -130,6 +143,11 @@ public sealed partial class ParaDropSystem
 
             return TryDrop(user, _maps.GridTileToLocal(grid, grid.Comp, tile.GridIndices), scatter: false);
         }
-        return false;
+
+        if (!excluded)
+            return false;
+
+        DenyJump(user, ship);
+        return true;
     }
 }

@@ -9,6 +9,8 @@
       recruitedMessage: cmu-insfor-faction-heavenly-kingdom-recruited
       opposedGovforFactions:
       - UPP
+      - VDV
+      - BEAR
       - RMC
       flagEntity: OrganSkeletonPersonHead
       statusIcon: RevolutionaryFaction

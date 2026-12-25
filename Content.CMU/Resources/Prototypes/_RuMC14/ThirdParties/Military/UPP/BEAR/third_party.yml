@@ -13,6 +13,7 @@
 
 - type: thirdParty
   id: CHTORM_PMC_BEAR #ШТУРМ
+  allegiance: UPP
   joinSound:
     path: /Audio/_RuMC14/Music/UPP/chtorm_pmc_bear.ogg
   displayName: BEAR CHTORM
@@ -44,7 +45,8 @@
   spawnTogether: true
 
 - type: thirdParty
-  id:  GROZA_PMC_BEAR #ОБОРОНА
+  id: GROZA_PMC_BEAR #ОБОРОНА
+  allegiance: UPP
   joinSound:
     path: /Audio/_RuMC14/Music/UPP/groza_pmc_bear.ogg
   displayName: BEAR GROZA
@@ -77,6 +79,7 @@
 
 - type: thirdParty
   id: SKALA_PMC_BEAR #СОПРОВОЖДЕНИЕ
+  allegiance: UPP
   joinSound:
     path: /Audio/_RuMC14/Music/UPP/skala_pmc_bear.ogg
   displayName: BEAR SKALA
@@ -84,11 +87,12 @@
   partyspawn: BEARSpawnAlt2
   whitelistedGamemodes:
     - insurgency
+    - forceonforce
     - colonyfall
   entrymethod: shuttle
   dropshippath: /Maps/CMU14/Dropships/rmc_ert_spp_shuttle.yml
   weight: 0
   minplayers: 0
   maxplayers: 400
-  ghostsNeeded: 4
+  ghostsNeeded: 3
   roundstart: false

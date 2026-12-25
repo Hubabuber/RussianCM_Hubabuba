@@ -15,6 +15,7 @@
 
 - type: thirdParty
   id: Zvezda
+  allegiance: UPP
   joinSound:
     path: /Audio/_RuMC14/Music/UPP/zvezda.ogg
   announceAsSurvivors: true
@@ -48,6 +49,7 @@
 
 - type: thirdParty
   id: Kupol
+  allegiance: UPP
   joinSound:
     path: /Audio/_RuMC14/Music/UPP/kupol.ogg
   announceAsSurvivors: true

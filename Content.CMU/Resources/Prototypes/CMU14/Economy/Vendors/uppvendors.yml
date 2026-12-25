@@ -100,6 +100,8 @@
         amount: 40
     - name: Backpack
       entries:
+      - id: RMCParachute
+        amount: 40
       - id: RuMCUPPNavalInfantrySatchel
         amount: 80
       - id: RuMCUPPNavalInfantryBackpack

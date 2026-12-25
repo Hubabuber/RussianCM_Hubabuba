@@ -3,6 +3,8 @@ using Content.IntegrationTests.Fixtures;
 using Content.Server.Shuttles.Components;
 using Content.Server._RMC14.Dropship;
 using Content.Shared.Doors.Components;
+using Content.Shared._RMC14.Weapons.Ranged.IFF;
+using Content.Shared.Hands.EntitySystems;
 using Content.Shared._RMC14.CrashLand;
 using Content.Shared._RMC14.Dropship;
 using Content.Shared._RMC14.Rules;
@@ -26,8 +28,9 @@ public sealed class RuMCVDVParachuteTest : GameTest
     private void Send(EntityUid pack, EntityUid actor, Vector2i target) =>
         SEntMan.EventBus.RaiseLocalEvent(pack, new RuMCVDVParachuteMessage(target) { Actor = actor, UiKey = Key });
 
-    [Test]
-    public async Task SaveOnlyOnDeckAndDropOnExitWithoutFlare()
+    [TestCase("RuMCVDVParachute", true)]
+    [TestCase("RMCParachute", false)]
+    public async Task SaveOnlyOnDeckAndDropOnExitWithoutFlare(string packId, bool hasStorage)
     {
         var ship = await Pair.CreateTestMap();
         var ground = await Pair.CreateTestMap();
@@ -57,12 +60,13 @@ public sealed class RuMCVDVParachuteTest : GameTest
             var tile = maps.GetTileRef(grid, gridComp!, safe);
             Assert.That(Server.System<SharedCrashLandSystem>().IsLandableTile((grid, gridComp!), tile), Is.True, "landing tile");
             user = SSpawnAtPosition("CMMobHuman", ship.GridCoords);
-            var pack = SSpawnAtPosition("RuMCVDVParachute", ship.GridCoords);
+            var pack = SSpawnAtPosition(packId, ship.GridCoords);
             var inventory = Server.System<InventorySystem>();
             Assert.That(inventory.TryEquip(user, pack, "back", true, true), Is.True);
             var ui = Server.System<SharedUserInterfaceSystem>();
             Assert.That(ui.HasUi(pack, Key), Is.True);
-            Assert.That(ui.HasUi(pack, StorageComponent.StorageUiKey.Key), Is.True);
+            Assert.That(SEntMan.HasComponent<StorageComponent>(pack), Is.EqualTo(hasStorage));
+            Assert.That(ui.HasUi(pack, StorageComponent.StorageUiKey.Key), Is.EqualTo(hasStorage));
             Assert.That(SEntMan.HasComponent<ParaDroppableComponent>(user), Is.True);
             var guidance = SComp<RuMCVDVParachuteComponent>(pack);
             Send(pack, user, target);
@@ -98,6 +102,95 @@ public sealed class RuMCVDVParachuteTest : GameTest
         await Server.WaitAssertion(() =>
         {
             Assert.That(SComp<TransformComponent>(user).MapID, Is.EqualTo(ground.MapId));
+            Assert.That(SEntMan.HasComponent<ParaDroppingComponent>(user), Is.False);
+        });
+    }
+
+    [TestCase("RMCParachute", "enemy", 60f, false)]
+    [TestCase("RuMCVDVParachute", "enemy", 60f, false)]
+    [TestCase("RMCParachute", "enemy", 61f, true)]
+    [TestCase("RMCParachute", "ally", 0f, true)]
+    [TestCase("RMCParachute", "neutral", 0f, true)]
+    [TestCase("RMCParachute", "carried", 0f, true)]
+    [TestCase("RMCParachute", "planted", 0f, false)]
+    [TestCase("RMCParachute", "friendlyFlag", 0f, true)]
+    [TestCase("RMCParachute", "scatter", 65f, false)]
+    [TestCase("RMCParachute", "beacon", 0f, false)]
+    public async Task ProtectedExit(string packId, string scenario, float distance, bool allowed)
+    {
+        var ship = await Pair.CreateTestMap();
+        var ground = await Pair.CreateTestMap();
+        var target = new Vector2i(38, 21);
+        EntityUid user = default;
+        await Server.WaitAssertion(() =>
+        {
+            var maps = Server.System<SharedMapSystem>();
+            SEntMan.EnsureComponent<RMCPlanetComponent>(ground.MapUid).Offset = Vector2i.Zero;
+            var floor = new Tile(Server.ResolveDependency<ITileDefinitionManager>()["Plating"].TileId);
+            maps.SetTile(ship.Grid, Vector2i.Zero, floor);
+            maps.SetTile(ground.Grid, target + new Vector2i(scenario == "scatter" ? 9 : 0, 0), floor);
+        });
+        await Pair.RunTicksSync(3);
+        await Server.WaitAssertion(() =>
+        {
+            user = SSpawnAtPosition("CMMobHuman", ship.GridCoords);
+            var pack = SSpawnAtPosition(packId, ship.GridCoords);
+            var iff = Server.System<GunIFFSystem>();
+            iff.SetUserFaction(user, "OPFOR");
+            Assert.That(Server.System<InventorySystem>().TryEquip(user, pack, "back", true, true), Is.True);
+            if (scenario != "beacon")
+                Send(pack, user, target);
+
+            SEntMan.EnsureComponent<DropshipComponent>(ship.Grid);
+            SEntMan.RemoveComponent<ShuttleComponent>(ship.Grid);
+            SEntMan.EnsureComponent<DropshipInFlyByComponent>(ship.Grid);
+            SEntMan.EnsureComponent<FTLComponent>(ship.Grid).State = FTLState.Travelling;
+            SEntMan.EnsureComponent<FTLMapComponent>(ship.MapUid);
+            var xform = Server.System<SharedTransformSystem>();
+            if (scenario is "carried" or "planted" or "friendlyFlag")
+            {
+                var pos = new EntityCoordinates(ground.Grid, 38.5f, 21.5f);
+                var bearer = SSpawnAtPosition("CMMobHuman", pos);
+                iff.SetUserFaction(bearer, scenario == "friendlyFlag" ? "OPFOR" : "GOVFOR");
+                var flag = SSpawnAtPosition("AU14FlagCarriableUA", pos);
+                var hands = Server.System<SharedHandsSystem>();
+                Assert.That(hands.TryPickupAnyHand(bearer, flag), Is.True);
+                if (scenario != "carried")
+                {
+                    Assert.That(hands.TryDrop(bearer, flag), Is.True);
+                    xform.SetCoordinates(flag, pos);
+                    xform.AnchorEntity(flag);
+                    Assert.That(SComp<TransformComponent>(flag).Anchored, Is.True);
+                }
+            }
+            else
+            {
+                var pad = SEntMan.SpawnEntity(null, new EntityCoordinates(ground.Grid, 38f + distance, 21f));
+                SEntMan.EnsureComponent<DropshipDestinationComponent>(pad);
+                var dropships = Server.System<DropshipSystem>();
+                dropships.SetFactionController(pad, "govfor");
+                if (scenario is "ally" or "neutral")
+                    dropships.SetFactionController(pad, scenario == "ally" ? "opfor" : string.Empty);
+                if (scenario == "beacon")
+                    SEntMan.EnsureComponent<ActiveParaDropComponent>(ship.Grid).DropTarget = pad;
+            }
+
+            xform.SetCoordinates(user, new EntityCoordinates(ship.MapUid, 5f, 0.5f));
+            Assert.That(SEntMan.HasComponent<SkyFallingComponent>(user), Is.EqualTo(allowed));
+            SEntMan.RemoveComponent<FTLComponent>(ship.Grid);
+        });
+        if (allowed)
+        {
+            await Pair.RunSeconds(6f);
+            await Server.WaitAssertion(() =>
+                Assert.That(SComp<TransformComponent>(user).MapID, Is.EqualTo(ground.MapId)));
+            return;
+        }
+
+        await Pair.RunTicksSync(3);
+        await Server.WaitAssertion(() =>
+        {
+            Assert.That(SComp<TransformComponent>(user).GridUid, Is.EqualTo(ship.Grid.Owner));
             Assert.That(SEntMan.HasComponent<ParaDroppingComponent>(user), Is.False);
         });
     }
@@ -163,8 +256,9 @@ public sealed class RuMCVDVParachuteTest : GameTest
         });
     }
 
-    [Test]
-    public async Task WornPackOpensAndReplicatesCoordinates()
+    [TestCase("RuMCVDVParachute")]
+    [TestCase("RMCParachute")]
+    public async Task WornPackOpensAndReplicatesCoordinates(string packId)
     {
         var ship = await Pair.CreateTestMap();
         NetEntity netPack = default;
@@ -173,7 +267,7 @@ public sealed class RuMCVDVParachuteTest : GameTest
         {
             var user = SSpawnAtPosition("CMMobHuman", ship.GridCoords);
             Server.PlayerMan.SetAttachedEntity(ServerSession!, user);
-            var pack = SSpawnAtPosition("RuMCVDVParachute", ship.GridCoords);
+            var pack = SSpawnAtPosition(packId, ship.GridCoords);
             netPack = SEntMan.GetNetEntity(pack);
             Assert.That(Server.System<InventorySystem>().TryEquip(user, pack, "back", true, true), Is.True);
             Assert.That(Server.System<SharedUserInterfaceSystem>().TryOpenUi(pack, Key, user), Is.True);
@@ -188,8 +282,9 @@ public sealed class RuMCVDVParachuteTest : GameTest
         });
     }
 
-    [Test]
-    public async Task OnlyWearerCanSaveAndInvalidLandingDoesNotLaunch()
+    [TestCase("RuMCVDVParachute")]
+    [TestCase("RMCParachute")]
+    public async Task OnlyWearerCanSaveAndInvalidLandingDoesNotLaunch(string packId)
     {
         var ship = await Pair.CreateTestMap();
         var ground = await Pair.CreateTestMap();
@@ -198,7 +293,7 @@ public sealed class RuMCVDVParachuteTest : GameTest
             SEntMan.EnsureComponent<RMCPlanetComponent>(ground.MapUid).Offset = Vector2i.Zero;
             var user = SSpawnAtPosition("CMMobHuman", ship.GridCoords);
             var other = SSpawnAtPosition("CMMobHuman", ship.GridCoords);
-            var pack = SSpawnAtPosition("RuMCVDVParachute", ship.GridCoords);
+            var pack = SSpawnAtPosition(packId, ship.GridCoords);
             var guidance = SComp<RuMCVDVParachuteComponent>(pack);
             Send(pack, user, Vector2i.One);
             Assert.That(guidance.Target, Is.Null);
