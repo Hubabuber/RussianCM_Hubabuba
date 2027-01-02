@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
-using Content.Shared._RuCM.Kaban;
+using Content.Shared._RuMC14.Kaban;
 using Content.Shared.Eui;
 using NetSerializer;
 
